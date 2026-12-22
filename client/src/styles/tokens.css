@@ -1,0 +1,51 @@
+:root {
+  /* Backgrounds & surface depth */
+  --mg-bg-base: #05070e;
+  --mg-bg-elevated: #090d1a;
+  --mg-bg-surface: rgba(13, 19, 36, 0.72);
+  --mg-bg-surface-strong: rgba(15, 22, 42, 0.88);
+  --mg-bg-surface-hover: rgba(24, 34, 62, 0.82);
+
+  /* Borders */
+  --mg-border-subtle: rgba(148, 163, 184, 0.12);
+  --mg-border-accent: rgba(139, 92, 246, 0.34);
+  --mg-border-cyan: rgba(56, 189, 248, 0.32);
+
+  /* Brand & semantic accents */
+  --mg-accent-violet: #8b5cf6;
+  --mg-accent-violet-soft: #a78bfa;
+  --mg-accent-cyan: #22d3ee;
+  --mg-accent-blue: #3b82f6;
+  --mg-accent-emerald: #10b981;
+  --mg-accent-emerald-soft: #34d399;
+  --mg-accent-amber: #f59e0b;
+  --mg-accent-pink: #f472b6;
+  --mg-accent-rose: #fb7185;
+
+  /* Gradients */
+  --mg-gradient-primary: linear-gradient(135deg, #8b5cf6 0%, #6366f1 48%, #22d3ee 100%);
+  --mg-gradient-border: linear-gradient(135deg, rgba(139, 92, 246, 0.45), rgba(34, 211, 238, 0.25));
+  --mg-gradient-surface: linear-gradient(180deg, rgba(20, 28, 52, 0.65) 0%, rgba(9, 13, 26, 0.85) 100%);
+
+  /* Text hierarchy */
+  --mg-text-primary: #f8fafc;
+  --mg-text-secondary: #cbd5e1;
+  --mg-text-muted: #94a3b8;
+  --mg-text-subtle: #64748b;
+
+  /* Shadows & restrained glows */
+  --mg-shadow-card: 0 12px 36px -14px rgba(0, 0, 0, 0.65);
+  --mg-glow-violet: 0 0 28px -8px rgba(139, 92, 246, 0.45);
+  --mg-glow-cyan: 0 0 28px -8px rgba(34, 211, 238, 0.4);
+  --mg-glow-emerald: 0 0 24px -8px rgba(16, 185, 129, 0.45);
+
+  /* Radii */
+  --mg-radius-sm: 10px;
+  --mg-radius-md: 14px;
+  --mg-radius-lg: 18px;
+
+  /* Motion */
+  --mg-duration-fast: 160ms;
+  --mg-duration-base: 260ms;
+  --mg-duration-slow: 480ms;
+}

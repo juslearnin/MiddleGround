@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
 
-export default function LegacyRoomRedirectPage() {
-  redirect("/workspace");
+export default async function RoomRedirectPage({
+  params,
+}: {
+  params: Promise<{ roomId: string }>;
+}) {
+  const { roomId } = await params;
+  redirect(`/workspace?room=${encodeURIComponent(roomId)}`);
 }

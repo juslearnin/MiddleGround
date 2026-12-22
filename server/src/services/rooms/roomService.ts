@@ -193,12 +193,15 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
     };
   }
 
-  function authenticateToken(rawToken: string | undefined, expectedRoomId?: string): AuthenticatedSession {
-    if (!rawToken || typeof rawToken !== "string" || rawToken.trim().length === 0) {
-      throw new AppError("Missing guest session token.", 401, "INVALID_GUEST_SESSION");
+  function validateStoredSession(
+    candidateHash: string,
+    expectedRoomId?: string,
+    expectedParticipantId?: string
+  ): AuthenticatedSession {
+    if (!candidateHash || typeof candidateHash !== "string") {
+      throw new AppError("Invalid guest session token.", 401, "INVALID_GUEST_SESSION");
     }
 
-    const candidateHash = hashSessionToken(rawToken.trim());
     const stored = sessions.get(candidateHash);
     if (!stored || !secureHashEquals(stored.tokenHash, candidateHash)) {
       throw new AppError("Invalid guest session token.", 401, "INVALID_GUEST_SESSION");
@@ -218,12 +221,24 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
     }
 
     if (!room.participants.some((p) => p.id === stored.participantId)) {
-      throw new AppError("Participant is no longer a member of this room.", 401, "GUEST_SESSION_REVOKED");
+      throw new AppError(
+        "Participant is no longer a member of this room.",
+        401,
+        "GUEST_SESSION_REVOKED"
+      );
     }
 
     if (expectedRoomId !== undefined && stored.roomId !== expectedRoomId) {
       throw new AppError(
         "Guest session is not authorized for this room.",
+        403,
+        "ROOM_ACCESS_DENIED"
+      );
+    }
+
+    if (expectedParticipantId !== undefined && stored.participantId !== expectedParticipantId) {
+      throw new AppError(
+        "Guest session identity mismatch.",
         403,
         "ROOM_ACCESS_DENIED"
       );
@@ -235,6 +250,35 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
       participantId: stored.participantId,
       expiresAt: stored.expiresAt,
     };
+  }
+
+  function authenticateToken(rawToken: string | undefined, expectedRoomId?: string): AuthenticatedSession {
+    if (!rawToken || typeof rawToken !== "string" || rawToken.trim().length === 0) {
+      throw new AppError("Missing guest session token.", 401, "INVALID_GUEST_SESSION");
+    }
+
+    const candidateHash = hashSessionToken(rawToken.trim());
+    return validateStoredSession(candidateHash, expectedRoomId);
+  }
+
+  /**
+   * Revalidates an already-authenticated socket/session against authoritative server state
+   * (existence, token hash match, revocation, expiry, room existence, participant membership,
+   * and matching room/participant identity).
+   */
+  function revalidateSession(session: AuthenticatedSession): AuthenticatedSession {
+    return validateStoredSession(session.tokenHash, session.roomId, session.participantId);
+  }
+
+  /**
+   * Returns remaining lifetime in ms using the server-side session record and clock.
+   * Returns <= 0 when missing, revoked, or expired.
+   */
+  function getRemainingSessionTtlMs(session: AuthenticatedSession): number {
+    const stored = sessions.get(session.tokenHash);
+    if (!stored || !secureHashEquals(stored.tokenHash, session.tokenHash)) return 0;
+    if (stored.revokedAt !== null) return 0;
+    return stored.expiresAt - now();
   }
 
   function pickParticipantColor(room: InternalRoomState): string {
@@ -375,8 +419,9 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
     input: UpdatePreferencesRequest
   ): Promise<RoomSnapshot> {
     return withRoomLock(session.roomId, () => {
-      const room = getRoomOrThrow(session.roomId);
-      const participant = room.participants.find((p) => p.id === session.participantId);
+      const verified = revalidateSession(session);
+      const room = getRoomOrThrow(verified.roomId);
+      const participant = room.participants.find((p) => p.id === verified.participantId);
       if (!participant) {
         throw new AppError("Participant not found in room.", 404, "ROOM_ACCESS_DENIED");
       }
@@ -423,7 +468,8 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
     input: VetoVenueRequest
   ): Promise<{ room: RoomSnapshot; added: boolean; message: string }> {
     return withRoomLock(session.roomId, () => {
-      const room = getRoomOrThrow(session.roomId);
+      const verified = revalidateSession(session);
+      const room = getRoomOrThrow(verified.roomId);
 
       if (!room.venues.some((v) => v.id === input.venueId)) {
         throw new AppError(
@@ -575,8 +621,9 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
 
   async function leaveRoom(session: AuthenticatedSession): Promise<RoomSnapshot> {
     return withRoomLock(session.roomId, () => {
-      const room = getRoomOrThrow(session.roomId);
-      const stored = sessions.get(session.tokenHash);
+      const verified = revalidateSession(session);
+      const room = getRoomOrThrow(verified.roomId);
+      const stored = sessions.get(verified.tokenHash);
       if (stored) {
         stored.revokedAt = now();
       }
@@ -628,6 +675,8 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
     createRoom,
     joinRoom,
     authenticateToken,
+    revalidateSession,
+    getRemainingSessionTtlMs,
     getRoomSnapshot,
     setPresence,
     updatePreferences,

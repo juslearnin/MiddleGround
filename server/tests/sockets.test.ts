@@ -9,10 +9,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createRoomService } from "../src/services/rooms";
 import { initSocket } from "../src/sockets";
 
-function startTestServer() {
-  const service = createRoomService();
+function startTestServer(options?: { sessionTtlMs?: number; now?: () => number }) {
+  const service = createRoomService(options);
   const httpServer = createServer();
-  const { io, broadcaster } = initSocket(httpServer, ["*"], service);
+  const { io } = initSocket(httpServer, ["*"], service);
 
   return new Promise<{
     url: string;
@@ -288,5 +288,143 @@ describe("Socket.IO Real-Time Collaboration Integration", () => {
       bobRetry.once("connect_error", resolve);
     });
     expect(retryErr.message).toMatch(/revoked/i);
+  });
+
+  it("rejects preference update, veto, and leave from already-connected expired sockets", async () => {
+    let clock = 1_000_000;
+    const server = await startTestServer({
+      sessionTtlMs: 60_000,
+      now: () => clock,
+    });
+    cleanups.push(server.close);
+
+    const alice = server.service.createRoom({ name: "Alice", lat: 12.9784, lng: 77.6408 });
+    const bob = await server.service.joinRoom({
+      inviteCode: alice.session.inviteCode,
+      name: "Bob",
+      lat: 12.925,
+      lng: 77.5938,
+    });
+
+    const aliceSocket = connectClient(server.url, alice.session.sessionToken);
+    const bobSocket1 = connectClient(server.url, bob.session.sessionToken);
+    const bobSocket2 = connectClient(server.url, bob.session.sessionToken);
+    const bobSocket3 = connectClient(server.url, bob.session.sessionToken);
+    cleanups.push(async () => {
+      aliceSocket.close();
+      bobSocket1.close();
+      bobSocket2.close();
+      bobSocket3.close();
+    });
+
+    await Promise.all([
+      new Promise<RoomSnapshot>((resolve) => aliceSocket.once("room:state", resolve)),
+      new Promise<RoomSnapshot>((resolve) => bobSocket1.once("room:state", resolve)),
+      new Promise<RoomSnapshot>((resolve) => bobSocket2.once("room:state", resolve)),
+      new Promise<RoomSnapshot>((resolve) => bobSocket3.once("room:state", resolve)),
+    ]);
+
+    const aliceSession = server.service.authenticateToken(alice.session.sessionToken);
+    const versionBeforeExpiry = server.service.getRoomSnapshot(aliceSession).version;
+
+    // Advance the controllable clock past expiry while sockets are still open.
+    clock += 120_000;
+
+    // 1. Expired socket cannot update preferences
+    const prefAck = await new Promise<SocketAck<RoomSnapshot>>((resolve) => {
+      bobSocket1.emit(
+        "room:preference:update",
+        { rawConstraint: "Should fail", parsedConstraint: null },
+        resolve
+      );
+    });
+    expect(prefAck.ok).toBe(false);
+    if (!prefAck.ok) expect(prefAck.error.code).toBe("GUEST_SESSION_EXPIRED");
+
+    // 2. Expired socket cannot create a veto
+    const vetoAck = await new Promise<SocketAck<RoomSnapshot>>((resolve) => {
+      bobSocket2.emit("room:veto:create", { venueId: "some-venue" }, resolve);
+    });
+    expect(vetoAck.ok).toBe(false);
+    if (!vetoAck.ok) expect(vetoAck.error.code).toBe("GUEST_SESSION_EXPIRED");
+
+    // 3. Expired socket cannot execute authenticated leave mutation
+    const leaveAck = await new Promise<SocketAck<RoomSnapshot>>((resolve) => {
+      bobSocket3.emit("room:leave", {}, resolve);
+    });
+    expect(leaveAck.ok).toBe(false);
+    if (!leaveAck.ok) expect(leaveAck.error.code).toBe("GUEST_SESSION_EXPIRED");
+
+    // Reconnecting with an expired guest token is rejected
+    const expiredReconnect = connectClient(server.url, bob.session.sessionToken);
+    cleanups.push(async () => {
+      expiredReconnect.close();
+    });
+    const expiredErr = await new Promise<Error>((resolve) => {
+      expiredReconnect.once("connect_error", resolve);
+    });
+    expect(expiredErr.message).toMatch(/expired/i);
+
+    // No preference/veto/leave state mutated when clock is rewound for inspection.
+    clock = 1_000_000;
+    const afterFailed = server.service.getRoomSnapshot(
+      server.service.authenticateToken(alice.session.sessionToken)
+    );
+    expect(afterFailed.participants.find((p) => p.id === bob.session.participantId)?.rawConstraint).toBe(
+      ""
+    );
+    expect(afterFailed.vetoedIds).toEqual([]);
+    expect(afterFailed.version).toBeGreaterThanOrEqual(versionBeforeExpiry);
+  });
+
+  it("automatically disconnects all sockets when server expiry timer elapses and stops broadcasts", async () => {
+    const server = await startTestServer({ sessionTtlMs: 220 });
+    cleanups.push(server.close);
+
+    const alice = server.service.createRoom({ name: "Alice", lat: 12.9784, lng: 77.6408 });
+    const bob = await server.service.joinRoom({
+      inviteCode: alice.session.inviteCode,
+      name: "Bob",
+      lat: 12.925,
+      lng: 77.5938,
+    });
+
+    const bobSocket1 = connectClient(server.url, bob.session.sessionToken);
+    const bobSocket2 = connectClient(server.url, bob.session.sessionToken);
+    cleanups.push(async () => {
+      bobSocket1.close();
+      bobSocket2.close();
+    });
+
+    await Promise.all([
+      new Promise<RoomSnapshot>((resolve) => bobSocket1.once("room:state", resolve)),
+      new Promise<RoomSnapshot>((resolve) => bobSocket2.once("room:state", resolve)),
+    ]);
+
+    const bob1Err = new Promise<{ code: string }>((resolve) => {
+      bobSocket1.once("room:error", resolve);
+    });
+    const bob2Err = new Promise<{ code: string }>((resolve) => {
+      bobSocket2.once("room:error", resolve);
+    });
+    const bob1Disconnect = new Promise<string>((resolve) => {
+      bobSocket1.once("disconnect", resolve);
+    });
+    const bob2Disconnect = new Promise<string>((resolve) => {
+      bobSocket2.once("disconnect", resolve);
+    });
+
+    const [err1, err2, d1, d2] = await Promise.all([
+      bob1Err,
+      bob2Err,
+      bob1Disconnect,
+      bob2Disconnect,
+    ]);
+    expect(err1.code).toBe("GUEST_SESSION_EXPIRED");
+    expect(err2.code).toBe("GUEST_SESSION_EXPIRED");
+    expect(d1).toBeTruthy();
+    expect(d2).toBeTruthy();
+    expect(bobSocket1.connected).toBe(false);
+    expect(bobSocket2.connected).toBe(false);
   });
 });

@@ -31,6 +31,7 @@ interface VerifiedSocketData {
   session: AuthenticatedSession;
 }
 
+const MAX_TIMEOUT_MS = 2_147_483_647; // Max signed 32-bit int delay for setTimeout
 const roomChannel = (roomId: string): string => `room:${roomId}`;
 
 function formatError(err: unknown): { code: string; message: string } {
@@ -107,6 +108,16 @@ export function initSocket(
     },
   };
 
+  const expiryTimers = new Map<string, NodeJS.Timeout>();
+
+  function clearExpiryTimer(socketId: string): void {
+    const existing = expiryTimers.get(socketId);
+    if (existing) {
+      clearTimeout(existing);
+      expiryTimers.delete(socketId);
+    }
+  }
+
   function evictParticipantSocketsFromRoom(roomId: string, participantId: string): Socket[] {
     const channel = roomChannel(roomId);
     const roomSockets = io.sockets.adapter.rooms.get(channel);
@@ -121,6 +132,7 @@ export function initSocket(
         targetData.session?.roomId === roomId &&
         targetData.session?.participantId === participantId
       ) {
+        clearExpiryTimer(targetSocket.id);
         void targetSocket.leave(channel);
         evicted.push(targetSocket);
       }
@@ -129,12 +141,75 @@ export function initSocket(
     return evicted;
   }
 
-  function ensureActiveSession(socket: Socket, session: AuthenticatedSession): void {
-    const room = service.getRoomSnapshot(session);
-    if (!room.participants.some((p) => p.id === session.participantId)) {
+  const SESSION_INVALID_CODES = new Set([
+    "INVALID_GUEST_SESSION",
+    "GUEST_SESSION_EXPIRED",
+    "GUEST_SESSION_REVOKED",
+    "ROOM_ACCESS_DENIED",
+    "ROOM_NOT_FOUND",
+  ]);
+
+  function handleMutationError(
+    socket: Socket,
+    session: AuthenticatedSession,
+    err: unknown,
+    ack?: (response: SocketAck<RoomSnapshot>) => void
+  ): void {
+    const error = { ...formatError(err), roomId: session.roomId };
+    socket.emit("room:error", error);
+    ack?.({ ok: false, error });
+
+    if (SESSION_INVALID_CODES.has(error.code)) {
+      clearExpiryTimer(socket.id);
+      void socket.leave(roomChannel(session.roomId));
       socket.disconnect(true);
-      throw new AppError("Guest session has been revoked.", 401, "GUEST_SESSION_REVOKED");
     }
+  }
+
+  function scheduleExpiryDisconnect(socket: Socket, session: AuthenticatedSession): void {
+    clearExpiryTimer(socket.id);
+
+    const remainingMs = service.getRemainingSessionTtlMs(session);
+    if (remainingMs <= 0) {
+      const error = {
+        code: "GUEST_SESSION_EXPIRED",
+        message: "Guest session has expired.",
+        roomId: session.roomId,
+      };
+      socket.emit("room:error", error);
+      void socket.leave(roomChannel(session.roomId));
+      socket.disconnect(true);
+      return;
+    }
+
+    const delayMs = Math.min(remainingMs, MAX_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      expiryTimers.delete(socket.id);
+
+      // Guard against stale timers firing after socket replacement or disconnect.
+      const currentData = socket.data as Partial<VerifiedSocketData>;
+      if (!socket.connected || currentData.session?.tokenHash !== session.tokenHash) {
+        return;
+      }
+
+      try {
+        service.revalidateSession(session);
+        // Re-schedule if clamped by MAX_TIMEOUT_MS or clock drift.
+        scheduleExpiryDisconnect(socket, session);
+      } catch (err) {
+        const error = { ...formatError(err), roomId: session.roomId };
+        socket.emit("room:error", error);
+        void socket.leave(roomChannel(session.roomId));
+        socket.disconnect(true);
+      }
+    }, delayMs);
+
+    // Prevent expiry timers from keeping Node alive during shutdown.
+    if (typeof timer.unref === "function") {
+      timer.unref();
+    }
+
+    expiryTimers.set(socket.id, timer);
   }
   io.use((socket, next) => {
     try {
@@ -154,7 +229,19 @@ export function initSocket(
     const { session } = socket.data as VerifiedSocketData;
     const channel = roomChannel(session.roomId);
 
+    // Immediately verify active TTL and schedule server-side disconnect at expiry.
+    if (service.getRemainingSessionTtlMs(session) <= 0) {
+      socket.emit("room:error", {
+        code: "GUEST_SESSION_EXPIRED",
+        message: "Guest session has expired.",
+        roomId: session.roomId,
+      });
+      socket.disconnect(true);
+      return;
+    }
+
     void socket.join(channel);
+    scheduleExpiryDisconnect(socket, session);
     console.log(
       `[Socket.io] Connected: ${socket.id} (room=${session.roomId}, participant=${session.participantId})`
     );
@@ -192,14 +279,12 @@ export function initSocket(
         }
 
         try {
-          ensureActiveSession(socket, session);
+          service.revalidateSession(session);
           const snapshot = await service.updatePreferences(session, parsed.data);
           broadcaster.emitState(snapshot);
           ack?.({ ok: true, data: snapshot });
         } catch (err) {
-          const error = { ...formatError(err), roomId: session.roomId };
-          socket.emit("room:error", error);
-          ack?.({ ok: false, error });
+          handleMutationError(socket, session, err, ack);
         }
       }
     );
@@ -219,14 +304,12 @@ export function initSocket(
         }
 
         try {
-          ensureActiveSession(socket, session);
+          service.revalidateSession(session);
           const { room } = await service.vetoVenue(session, parsed.data);
           broadcaster.emitState(room);
           ack?.({ ok: true, data: room });
         } catch (err) {
-          const error = { ...formatError(err), roomId: session.roomId };
-          socket.emit("room:error", error);
-          ack?.({ ok: false, error });
+          handleMutationError(socket, session, err, ack);
         }
       }
     );
@@ -247,7 +330,7 @@ export function initSocket(
         }
 
         try {
-          ensureActiveSession(socket, session);
+          service.revalidateSession(session);
           const snapshot = await service.leaveRoom(session);
           // Evict all sockets for this participant from the room channel BEFORE broadcasting
           // so no other active connection of the departing guest receives post-leave events.
@@ -262,14 +345,13 @@ export function initSocket(
             targetSocket.disconnect(true);
           }
         } catch (err) {
-          const error = { ...formatError(err), roomId: session.roomId };
-          socket.emit("room:error", error);
-          ack?.({ ok: false, error });
+          handleMutationError(socket, session, err, ack);
         }
       }
     );
 
     socket.on("disconnect", (reason) => {
+      clearExpiryTimer(socket.id);
       console.log(
         `[Socket.io] Disconnected: ${socket.id} (${reason}, participant=${session.participantId})`
       );

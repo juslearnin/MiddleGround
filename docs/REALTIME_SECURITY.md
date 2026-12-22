@@ -11,6 +11,12 @@ This document explains the security design and known limitations of MiddleGround
 - Sessions are **room-scoped** — a token issued for Room A cannot read or mutate Room B (`ROOM_ACCESS_DENIED`).
 - Sessions have a configurable TTL (`GUEST_SESSION_TTL_HOURS`, default **12 hours**).
 - Expired or explicitly revoked tokens (`room:leave`) are rejected with distinct error codes (`GUEST_SESSION_EXPIRED`, `GUEST_SESSION_REVOKED`).
+- **Active Socket.IO expiry & revalidation**:
+  - Every authenticated Socket.IO mutation (`room:preference:update`, `room:veto:create`, `room:leave`) and the corresponding room-service mutations revalidate the server-side session record inside the room lock (existence, SHA-256 hash match, revocation, expiry, room existence, participant membership, and matching room/participant IDs).
+  - On connection, the server schedules a per-socket expiry timer computed strictly from the server-side `expiresAt` timestamp (chunked safely under Node.js's 32-bit `setTimeout` cap and cleaned up on disconnect/eviction).
+  - When a session expires, each active socket for that session receives `room:error` (`GUEST_SESSION_EXPIRED`), is evicted from `room:{roomId}`, and is disconnected so it stops receiving room broadcasts.
+  - Explicit `room:leave` revokes the session and immediately evicts/disconnects **all** sockets belonging to that `(roomId, participantId)` before broadcasting the departure.
+  - Note: in-process timers rely on the local server clock and single-process memory; multi-instance deployments should enforce expiry in a shared store (e.g. Redis TTL).
 
 ### 2. Server-Authoritative Identity & Permissions
 - Room IDs, participant IDs, and unpredictable 8-character invite codes are generated exclusively by the server with collision checking.

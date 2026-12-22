@@ -1,0 +1,230 @@
+export interface ParsedConstraint {
+  dietary: string[];
+  maxBudgetINR: number | null;
+  vibeAvoid: string[];
+  vibePrefer: string[];
+  maxTravelMinutes: number | null;
+}
+
+export interface Participant {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  color: string;
+  rawConstraint: string;
+  parsedConstraint: ParsedConstraint | null;
+}
+
+export type VenueDataSource = "overpass" | "cache" | "demo";
+
+export interface Venue {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  category: string;
+  tags: string[];
+  address: string | null;
+  priceLevel: number | null;
+  dataSource: VenueDataSource;
+}
+
+export type TravelTimeSource = "osrm" | "estimated" | "demo";
+
+export interface TravelTimeResult {
+  participantId: string;
+  venueId: string;
+  durationMinutes: number | null;
+  distanceMeters: number | null;
+  source: TravelTimeSource;
+  reachable: boolean;
+}
+
+export interface ParticipantTravelBreakdown {
+  participantId: string;
+  participantName: string;
+  durationMinutes: number | null;
+  distanceMeters: number | null;
+  reachable: boolean;
+  source: TravelTimeSource | "missing";
+  regretMinutes: number | null;
+}
+
+export interface PreferencePenaltyBreakdown {
+  dietaryPenalty: number;
+  budgetPenalty: number;
+  vibeAvoidPenalty: number;
+  vibePreferPenalty: number;
+  maxTravelPenalty: number;
+  uncertaintyPenalty: number;
+  unknownMetadataCount: number;
+  hardConstraintViolations: string[];
+  softPreferenceNotes: string[];
+}
+
+export interface NormalizedScoreComponents {
+  average: number;
+  max: number;
+  gap: number;
+  regret: number;
+  preferencePenalty: number;
+}
+
+export interface VenueDataProvenance {
+  venueSource: VenueDataSource;
+  travelTimeSources: TravelTimeSource[];
+  missingTravelTimeCount: number;
+  unreachableParticipantCount: number;
+  unknownPreferenceChecks: number;
+}
+
+export interface RankedVenue {
+  venue: Venue;
+  eligible: boolean;
+  eliminationReasons: string[];
+  travelTimes: TravelTimeResult[];
+  travelTimeBreakdown: ParticipantTravelBreakdown[];
+  averageTravelMinutes: number | null;
+  maximumTravelMinutes: number | null;
+  minimumTravelMinutes: number | null;
+  travelTimeGap: number | null;
+  maxRegretMinutes: number | null;
+  averageRegretMinutes: number | null;
+  preferencePenalty: number;
+  preferencePenaltyBreakdown: PreferencePenaltyBreakdown;
+  normalizedComponents: NormalizedScoreComponents | null;
+  optimizationCost: number;
+  fairnessScore: number | null;
+  dataProvenance: VenueDataProvenance;
+  explanation: string;
+}
+
+export type FairnessStrategy =
+  | "weighted_normalized"
+  | "minimax"
+  | "regret_lexicographic";
+
+export interface VetoRecord {
+  venueId: string;
+  participantId?: string;
+  reason?: string;
+  createdAt: number;
+}
+
+export interface FairnessSolveRequest {
+  participants: Participant[];
+  venues: Venue[];
+  travelTimes: TravelTimeResult[];
+  vetoedIds?: string[];
+  strategy?: FairnessStrategy;
+}
+
+export interface FairnessSolveResponse {
+  strategy: FairnessStrategy;
+  rankedVenues: RankedVenue[];
+  eliminatedVenues: RankedVenue[];
+  warnings: string[];
+  metadata: {
+    participantCount: number;
+    candidateVenueCount: number;
+    eligibleVenueCount: number;
+    vetoedCount: number;
+    solverVersion: string;
+  };
+}
+
+export type RoomStatus = "idle" | "solving" | "mediating";
+
+export interface RoomState {
+  id: string;
+  users: Participant[];
+  venues: RankedVenue[];
+  vetoedIds: string[];
+  status: RoomStatus;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface HealthResponse {
+  status: "ok";
+  service: "middleground-api";
+  timestamp: number;
+}
+
+export type VenueCategory = "cafe" | "restaurant";
+
+export type TransportMode = "driving";
+
+export interface GeocodeCandidate {
+  lat: number;
+  lng: number;
+  displayName: string;
+  osmId: string | null;
+  type: string | null;
+  importance: number | null;
+  address: Record<string, string>;
+}
+
+export interface GeocodeResponse {
+  status: "ok" | "ambiguous" | "not_found";
+  query: string;
+  result: GeocodeCandidate | null;
+  candidates: GeocodeCandidate[];
+  attribution: string;
+  cached: boolean;
+}
+
+export interface RoutingFailureRecord {
+  participantId: string;
+  venueId: string;
+  reason: string;
+}
+
+export interface ProviderMetadata {
+  venueProvider: "overpass";
+  routingProvider: "osrm";
+  geocodingProvider: "nominatim";
+  overpassAttribution: string;
+  osrmTransportMode: TransportMode;
+  venueCacheHit: boolean;
+  routingBatchCount: number;
+  routingFailedBatchCount: number;
+  searchRadiusMeters: number;
+  searchAnchors: Array<{ lat: number; lng: number }>;
+}
+
+export interface GeospatialDiscoverRequest {
+  participants: Participant[];
+  searchRadiusMeters?: number;
+  categories?: VenueCategory[];
+  transportMode?: TransportMode;
+  maxVenues?: number;
+}
+
+export interface GeospatialDiscoverResponse {
+  venues: Venue[];
+  travelTimes: TravelTimeResult[];
+  failedRoutePairs: RoutingFailureRecord[];
+  incompleteData: boolean;
+  warnings: string[];
+  providerMetadata: ProviderMetadata;
+  dataProvenance: {
+    venueSources: VenueDataSource[];
+    travelTimeSources: TravelTimeSource[];
+    discoveredVenueCount: number;
+    confirmedUnreachableCount: number;
+    failedRouteCount: number;
+  };
+}
+
+export interface GeospatialSolveRequest extends GeospatialDiscoverRequest {
+  vetoedIds?: string[];
+  strategy?: FairnessStrategy;
+}
+
+export interface GeospatialSolveResponse {
+  discovery: GeospatialDiscoverResponse;
+  solution: FairnessSolveResponse;
+}
+

@@ -1,0 +1,228 @@
+import { z } from "zod";
+
+export const LatitudeSchema = z.number().finite().min(-90).max(90);
+export const LongitudeSchema = z.number().finite().min(-180).max(180);
+
+export const ParticipantIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Participant ID is required")
+  .max(64, "Participant ID must be 64 characters or fewer")
+  .regex(/^[a-zA-Z0-9_-]+$/, "Participant ID may only contain letters, numbers, _ and -");
+
+export const ParticipantNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Participant name is required")
+  .max(80, "Participant name must be 80 characters or fewer");
+
+export const VenueIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Venue ID is required")
+  .max(128, "Venue ID must be 128 characters or fewer");
+
+export const RoomIdSchema = z
+  .string()
+  .trim()
+  .min(4, "Room ID must be at least 4 characters")
+  .max(32, "Room ID must be 32 characters or fewer")
+  .regex(/^[a-zA-Z0-9_-]+$/, "Room ID may only contain letters, numbers, _ and -");
+
+export const HexColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a 6-digit hex code");
+
+export const RawConstraintSchema = z
+  .string()
+  .max(500, "Preference input must be 500 characters or fewer");
+
+export const ParsedConstraintSchema = z.object({
+  dietary: z.array(z.string().trim().min(1)).default([]),
+  maxBudgetINR: z.number().finite().positive().nullable(),
+  vibeAvoid: z.array(z.string().trim().min(1)).default([]),
+  vibePrefer: z.array(z.string().trim().min(1)).default([]),
+  maxTravelMinutes: z.number().finite().positive().max(300).nullable(),
+});
+
+export const ParticipantSchema = z.object({
+  id: ParticipantIdSchema,
+  name: ParticipantNameSchema,
+  lat: LatitudeSchema,
+  lng: LongitudeSchema,
+  color: HexColorSchema,
+  rawConstraint: RawConstraintSchema,
+  parsedConstraint: ParsedConstraintSchema.nullable(),
+});
+
+export const VenueDataSourceSchema = z.enum(["overpass", "cache", "demo"]);
+
+export const VenueSchema = z.object({
+  id: VenueIdSchema,
+  name: z.string().trim().min(1).max(160),
+  lat: LatitudeSchema,
+  lng: LongitudeSchema,
+  category: z.string().trim().min(1).max(80),
+  tags: z.array(z.string().trim().min(1)),
+  address: z.string().trim().min(1).max(240).nullable(),
+  priceLevel: z.number().int().min(1).max(4).nullable(),
+  dataSource: VenueDataSourceSchema,
+});
+
+export const TravelTimeSourceSchema = z.enum(["osrm", "estimated", "demo"]);
+
+export const TravelTimeResultSchema = z.object({
+  participantId: ParticipantIdSchema,
+  venueId: VenueIdSchema,
+  durationMinutes: z.number().finite().nonnegative().nullable(),
+  distanceMeters: z.number().finite().nonnegative().nullable(),
+  source: TravelTimeSourceSchema,
+  reachable: z.boolean(),
+});
+
+export const ParticipantTravelBreakdownSchema = z.object({
+  participantId: ParticipantIdSchema,
+  participantName: ParticipantNameSchema,
+  durationMinutes: z.number().finite().nonnegative().nullable(),
+  distanceMeters: z.number().finite().nonnegative().nullable(),
+  reachable: z.boolean(),
+  source: z.union([TravelTimeSourceSchema, z.literal("missing")]),
+  regretMinutes: z.number().finite().nonnegative().nullable(),
+});
+
+export const PreferencePenaltyBreakdownSchema = z.object({
+  dietaryPenalty: z.number().finite().nonnegative(),
+  budgetPenalty: z.number().finite().nonnegative(),
+  vibeAvoidPenalty: z.number().finite().nonnegative(),
+  vibePreferPenalty: z.number().finite().nonnegative(),
+  maxTravelPenalty: z.number().finite().nonnegative(),
+  uncertaintyPenalty: z.number().finite().nonnegative(),
+  unknownMetadataCount: z.number().int().nonnegative(),
+  hardConstraintViolations: z.array(z.string()),
+  softPreferenceNotes: z.array(z.string()),
+});
+
+export const NormalizedScoreComponentsSchema = z.object({
+  average: z.number().finite().min(0).max(1),
+  max: z.number().finite().min(0).max(1),
+  gap: z.number().finite().min(0).max(1),
+  regret: z.number().finite().min(0).max(1),
+  preferencePenalty: z.number().finite().min(0).max(1),
+});
+
+export const VenueDataProvenanceSchema = z.object({
+  venueSource: VenueDataSourceSchema,
+  travelTimeSources: z.array(TravelTimeSourceSchema),
+  missingTravelTimeCount: z.number().int().nonnegative(),
+  unreachableParticipantCount: z.number().int().nonnegative(),
+  unknownPreferenceChecks: z.number().int().nonnegative(),
+});
+
+export const RankedVenueSchema = z.object({
+  venue: VenueSchema,
+  eligible: z.boolean(),
+  eliminationReasons: z.array(z.string()),
+  travelTimes: z.array(TravelTimeResultSchema),
+  travelTimeBreakdown: z.array(ParticipantTravelBreakdownSchema),
+  averageTravelMinutes: z.number().finite().nonnegative().nullable(),
+  maximumTravelMinutes: z.number().finite().nonnegative().nullable(),
+  minimumTravelMinutes: z.number().finite().nonnegative().nullable(),
+  travelTimeGap: z.number().finite().nonnegative().nullable(),
+  maxRegretMinutes: z.number().finite().nonnegative().nullable(),
+  averageRegretMinutes: z.number().finite().nonnegative().nullable(),
+  preferencePenalty: z.number().finite().nonnegative(),
+  preferencePenaltyBreakdown: PreferencePenaltyBreakdownSchema,
+  normalizedComponents: NormalizedScoreComponentsSchema.nullable(),
+  optimizationCost: z.number().finite().nonnegative(),
+  fairnessScore: z.number().finite().min(0).max(100).nullable(),
+  dataProvenance: VenueDataProvenanceSchema,
+  explanation: z.string(),
+});
+
+export const FairnessStrategySchema = z.enum([
+  "weighted_normalized",
+  "minimax",
+  "regret_lexicographic",
+]);
+
+export const VetoRecordSchema = z.object({
+  venueId: VenueIdSchema,
+  participantId: ParticipantIdSchema.optional(),
+  reason: z.string().trim().max(300).optional(),
+  createdAt: z.number().int().nonnegative(),
+});
+
+export const FairnessSolveRequestSchema = z.object({
+  participants: z.array(ParticipantSchema).min(1, "At least one participant is required"),
+  venues: z.array(VenueSchema),
+  travelTimes: z.array(TravelTimeResultSchema),
+  vetoedIds: z.array(VenueIdSchema).default([]),
+  strategy: FairnessStrategySchema.default("weighted_normalized"),
+});
+
+export const FairnessSolveResponseSchema = z.object({
+  strategy: FairnessStrategySchema,
+  rankedVenues: z.array(RankedVenueSchema),
+  eliminatedVenues: z.array(RankedVenueSchema),
+  warnings: z.array(z.string()),
+  metadata: z.object({
+    participantCount: z.number().int().nonnegative(),
+    candidateVenueCount: z.number().int().nonnegative(),
+    eligibleVenueCount: z.number().int().nonnegative(),
+    vetoedCount: z.number().int().nonnegative(),
+    solverVersion: z.string(),
+  }),
+});
+
+export const RoomStatusSchema = z.enum(["idle", "solving", "mediating"]);
+
+export const RoomStateSchema = z.object({
+  id: RoomIdSchema,
+  users: z.array(ParticipantSchema),
+  venues: z.array(RankedVenueSchema),
+  vetoedIds: z.array(VenueIdSchema),
+  status: RoomStatusSchema,
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+});
+
+export const HealthResponseSchema = z.object({
+  status: z.literal("ok"),
+  service: z.literal("middleground-api"),
+  timestamp: z.number().int().nonnegative(),
+});
+
+export const JoinRoomInputSchema = z.object({
+  roomId: RoomIdSchema,
+  name: ParticipantNameSchema.optional(),
+});
+
+export const PreferenceInputSchema = z.object({
+  participantId: ParticipantIdSchema,
+  rawConstraint: RawConstraintSchema,
+});
+
+export const VenueCategorySchema = z.enum(["cafe", "restaurant"]);
+export const TransportModeSchema = z.enum(["driving"]);
+
+export const GeocodeRequestSchema = z.object({
+  query: z.string().trim().min(2, "Search query must be at least 2 characters").max(200),
+  cityBias: z.string().trim().min(1).max(80).optional(),
+  manualLat: LatitudeSchema.optional(),
+  manualLng: LongitudeSchema.optional(),
+});
+
+export const GeospatialDiscoverRequestSchema = z.object({
+  participants: z.array(ParticipantSchema).min(1, "At least one participant is required"),
+  searchRadiusMeters: z.number().finite().int().min(250).max(10000).default(3000),
+  categories: z.array(VenueCategorySchema).min(1).default(["cafe", "restaurant"]),
+  transportMode: TransportModeSchema.default("driving"),
+  maxVenues: z.number().finite().int().min(1).max(60).default(30),
+});
+
+export const GeospatialSolveRequestSchema = GeospatialDiscoverRequestSchema.extend({
+  vetoedIds: z.array(VenueIdSchema).default([]),
+  strategy: FairnessStrategySchema.default("weighted_normalized"),
+});
+

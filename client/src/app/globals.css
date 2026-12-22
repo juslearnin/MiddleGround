@@ -2,7 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+:root { color-scheme: dark; }
+html { min-height: 100%; background: #070910; }
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 52% -24%, rgba(89, 65, 177, .18), transparent 48%), #070910;
+  color: #f4f3fa;
+  font-feature-settings: "ss01" on;
+  -webkit-font-smoothing: antialiased;
 }
+::selection { color: white; background: rgba(139, 92, 246, .45); }
+:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+.mg-glass { border: 1px solid rgba(167, 176, 203, .12); background: linear-gradient(145deg, rgba(21, 24, 38, .88), rgba(12, 14, 24, .91)); box-shadow: 0 18px 55px -35px rgba(0,0,0,.8); }
+.mg-glass-strong { border: 1px solid rgba(167, 176, 203, .18); background: rgba(16, 18, 30, .96); box-shadow: 0 24px 90px -35px rgba(0,0,0,.95); }
+.mg-btn-primary { background: linear-gradient(120deg, #8b5cf6, #7152dc); color: white; box-shadow: 0 8px 24px -14px rgba(139,92,246,.85); transition: filter .18s ease, transform .18s ease; }
+.mg-btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.mg-btn-secondary { border: 1px solid rgba(167,176,203,.18); background: rgba(25,28,43,.75); color: #e9e7f3; transition: border-color .18s ease, background .18s ease; }
+.mg-btn-secondary:hover { border-color: rgba(167,139,250,.45); background: rgba(35,36,56,.9); }
+.mg-dark-map .leaflet-container { background: #10141d; font-family: inherit; }
+.mg-dark-map .leaflet-control-zoom a { color: #e5e7eb; background: rgba(12,15,25,.92); border-color: rgba(148,163,184,.2); }
+.mg-dark-map .leaflet-control-attribution { color: #aab0bf; background: rgba(9,12,20,.78); }
+.mg-dark-map .leaflet-control-attribution a { color: #a5b4fc; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

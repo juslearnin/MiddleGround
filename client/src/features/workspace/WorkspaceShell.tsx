@@ -646,12 +646,12 @@ export function WorkspaceShell() {
             <div className="h-48 animate-pulse rounded-2xl bg-slate-900/60 lg:col-span-12" />
           </div>
         ) : (
-          <main className="grid flex-1 gap-5 p-4 sm:p-6 xl:grid-cols-12">
+          <main className="mx-auto grid w-full max-w-[1760px] flex-1 gap-4 p-3 sm:gap-5 sm:p-5 xl:grid-cols-12 2xl:p-7">
             {/* Main Center/Left Area */}
             <div className={`space-y-5 ${showRightRail ? "xl:col-span-8" : "xl:col-span-12"}`}>
               {/* Participants & Preferences */}
               {showParticipants && room ? (
-                <section className="mg-glass rounded-2xl p-5">
+                <section className="mg-glass rounded-2xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-semibold text-slate-100">
@@ -680,7 +680,7 @@ export function WorkspaceShell() {
                     ) : null}
                   </div>
 
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
                     {room.participants.map((p) => {
                       const online =
                         room.presence.find((pr) => pr.participantId === p.id)?.connected ?? false;
@@ -800,7 +800,7 @@ export function WorkspaceShell() {
 
               {/* Interactive Map */}
               {showMap && room ? (
-                <div className="h-[360px] sm:h-[420px]">
+                <div className="h-[min(62vh,620px)] min-h-[360px] sm:min-h-[440px]">
                   <InteractiveMap
                     participants={room.participants}
                     rankedVenues={room.rankedVenues}

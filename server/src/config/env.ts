@@ -16,6 +16,7 @@ const EnvSchema = z.object({
   OVERPASS_BASE_URL: z.string().trim().url().default("https://overpass-api.de/api/interpreter"),
   OSRM_BASE_URL: z.string().trim().url().default("https://router.project-osrm.org"),
   GEO_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
+  GUEST_SESSION_TTL_HOURS: z.coerce.number().finite().min(1).max(72).default(12),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -42,5 +43,6 @@ export const env = {
   overpassBaseUrl: parsed.data.OVERPASS_BASE_URL,
   osrmBaseUrl: parsed.data.OSRM_BASE_URL.replace(/\/+$/, ""),
   geoRequestTimeoutMs: parsed.data.GEO_REQUEST_TIMEOUT_MS,
+  guestSessionTtlMs: Math.round(parsed.data.GUEST_SESSION_TTL_HOURS * 60 * 60 * 1000),
   isProduction: parsed.data.NODE_ENV === "production",
 } as const;

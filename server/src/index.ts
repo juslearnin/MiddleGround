@@ -1,12 +1,19 @@
 import { createServer } from "node:http";
 import { createApp } from "./app";
 import { env } from "./config/env";
-import { initSocket } from "./sockets";
+import { roomService } from "./services/rooms";
+import { initSocket, type RoomBroadcaster } from "./sockets";
 
-const app = createApp();
+let broadcaster: RoomBroadcaster | null = null;
+
+const app = createApp({
+  roomService,
+  getBroadcaster: () => broadcaster,
+});
 const httpServer = createServer(app);
 
-initSocket(httpServer, env.clientOrigins);
+const socketLayer = initSocket(httpServer, env.clientOrigins, roomService);
+broadcaster = socketLayer.broadcaster;
 
 httpServer.listen(env.port, () => {
   console.log(

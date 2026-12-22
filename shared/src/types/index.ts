@@ -228,3 +228,112 @@ export interface GeospatialSolveResponse {
   solution: FairnessSolveResponse;
 }
 
+export interface GuestSessionResponse {
+  roomId: string;
+  inviteCode: string;
+  participantId: string;
+  sessionToken: string;
+  expiresAt: number;
+}
+
+export interface RoomParticipantPresence {
+  participantId: string;
+  connected: boolean;
+  lastSeenAt: number;
+}
+
+export interface RoomDiscoveryConfig {
+  searchRadiusMeters: number;
+  categories: VenueCategory[];
+  transportMode: TransportMode;
+  maxVenues: number;
+}
+
+export interface RoomSnapshot {
+  id: string;
+  version: number;
+  participants: Participant[];
+  presence: RoomParticipantPresence[];
+  venues: Venue[];
+  travelTimes: TravelTimeResult[];
+  rankedVenues: RankedVenue[];
+  eliminatedVenues: RankedVenue[];
+  vetoedIds: string[];
+  status: RoomStatus;
+  stale: boolean;
+  staleReason: string | null;
+  discoveryConfig: RoomDiscoveryConfig | null;
+  lastSolverStrategy: FairnessStrategy | null;
+  warnings: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CreateRoomRequest {
+  name: string;
+  lat: number;
+  lng: number;
+  rawConstraint?: string;
+}
+
+export interface JoinRoomRequest {
+  inviteCode: string;
+  name: string;
+  lat: number;
+  lng: number;
+  rawConstraint?: string;
+}
+
+export interface RoomAuthResponse {
+  session: GuestSessionResponse;
+  room: RoomSnapshot;
+}
+
+export interface UpdatePreferencesRequest {
+  rawConstraint: string;
+  parsedConstraint: ParsedConstraint | null;
+}
+
+export interface VetoVenueRequest {
+  venueId: string;
+  reason?: string;
+}
+
+export interface RoomDiscoverAndSolveRequest {
+  searchRadiusMeters?: number;
+  categories?: VenueCategory[];
+  transportMode?: TransportMode;
+  maxVenues?: number;
+  strategy?: FairnessStrategy;
+}
+
+export interface SocketErrorPayload {
+  code: string;
+  message: string;
+  roomId?: string;
+}
+
+export type SocketAck<T = RoomSnapshot> =
+  | { ok: true; data: T }
+  | { ok: false; error: SocketErrorPayload };
+
+export interface RoomParticipantJoinedEvent {
+  roomId: string;
+  version: number;
+  participant: Participant;
+  presence: RoomParticipantPresence;
+}
+
+export interface RoomParticipantLeftEvent {
+  roomId: string;
+  version: number;
+  participantId: string;
+}
+
+export interface RoomPresenceEvent {
+  roomId: string;
+  version: number;
+  presence: RoomParticipantPresence[];
+}
+
+

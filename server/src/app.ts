@@ -6,9 +6,19 @@ import { requestLogger } from "./middleware/requestLogger";
 import { fairnessRouter } from "./routes/fairness";
 import { geospatialRouter } from "./routes/geospatial";
 import { healthRouter } from "./routes/health";
+import { createRoomsRouter } from "./routes/rooms";
+import { roomService as defaultRoomService, type RoomService } from "./services/rooms";
+import type { RoomBroadcaster } from "./sockets";
 
-export function createApp(): Express {
+export interface CreateAppOptions {
+  roomService?: RoomService;
+  getBroadcaster?: () => RoomBroadcaster | null;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  const service = options.roomService ?? defaultRoomService;
+  const getBroadcaster = options.getBroadcaster ?? (() => null);
 
   app.use(
     cors({
@@ -24,6 +34,7 @@ export function createApp(): Express {
   app.use("/api/health", healthRouter);
   app.use("/api/fairness", fairnessRouter);
   app.use("/api/geospatial", geospatialRouter);
+  app.use("/api/rooms", createRoomsRouter(service, getBroadcaster));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

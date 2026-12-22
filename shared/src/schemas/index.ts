@@ -226,3 +226,98 @@ export const GeospatialSolveRequestSchema = GeospatialDiscoverRequestSchema.exte
   strategy: FairnessStrategySchema.default("weighted_normalized"),
 });
 
+export const InviteCodeSchema = z
+  .string()
+  .trim()
+  .min(6, "Invite code must be at least 6 characters")
+  .max(16, "Invite code must be 16 characters or fewer")
+  .regex(/^[a-zA-Z0-9]+$/, "Invite code must be alphanumeric")
+  .transform((val) => val.toUpperCase());
+
+export const CreateRoomRequestSchema = z
+  .object({
+    name: ParticipantNameSchema,
+    lat: LatitudeSchema,
+    lng: LongitudeSchema,
+    rawConstraint: RawConstraintSchema.default(""),
+  })
+  .strict();
+
+export const JoinRoomRequestSchema = z
+  .object({
+    inviteCode: InviteCodeSchema,
+    name: ParticipantNameSchema,
+    lat: LatitudeSchema,
+    lng: LongitudeSchema,
+    rawConstraint: RawConstraintSchema.default(""),
+  })
+  .strict();
+
+export const UpdatePreferencesRequestSchema = z
+  .object({
+    rawConstraint: RawConstraintSchema,
+    parsedConstraint: ParsedConstraintSchema.nullable(),
+  })
+  .strict();
+
+export const VetoVenueRequestSchema = z
+  .object({
+    venueId: VenueIdSchema,
+    reason: z.string().trim().max(300, "Veto reason must be 300 characters or fewer").optional(),
+  })
+  .strict();
+
+export const RoomDiscoverAndSolveRequestSchema = z
+  .object({
+    searchRadiusMeters: z.number().finite().int().min(250).max(10000).default(3000),
+    categories: z.array(VenueCategorySchema).min(1).default(["cafe", "restaurant"]),
+    transportMode: TransportModeSchema.default("driving"),
+    maxVenues: z.number().finite().int().min(1).max(60).default(30),
+    strategy: FairnessStrategySchema.default("weighted_normalized"),
+  })
+  .strict();
+
+export const SocketLeaveRoomSchema = z.object({}).strict().default({});
+
+export const RoomParticipantPresenceSchema = z.object({
+  participantId: ParticipantIdSchema,
+  connected: z.boolean(),
+  lastSeenAt: z.number().int().nonnegative(),
+});
+
+export const GuestSessionResponseSchema = z.object({
+  roomId: RoomIdSchema,
+  inviteCode: InviteCodeSchema,
+  participantId: ParticipantIdSchema,
+  sessionToken: z.string().min(20),
+  expiresAt: z.number().int().nonnegative(),
+});
+
+export const RoomDiscoveryConfigSchema = z.object({
+  searchRadiusMeters: z.number().finite().int().min(250).max(10000),
+  categories: z.array(VenueCategorySchema).min(1),
+  transportMode: TransportModeSchema,
+  maxVenues: z.number().finite().int().min(1).max(60),
+});
+
+export const RoomSnapshotSchema = z.object({
+  id: RoomIdSchema,
+  version: z.number().int().min(1),
+  participants: z.array(ParticipantSchema),
+  presence: z.array(RoomParticipantPresenceSchema),
+  venues: z.array(VenueSchema),
+  travelTimes: z.array(TravelTimeResultSchema),
+  rankedVenues: z.array(RankedVenueSchema),
+  eliminatedVenues: z.array(RankedVenueSchema),
+  vetoedIds: z.array(VenueIdSchema),
+  status: RoomStatusSchema,
+  stale: z.boolean(),
+  staleReason: z.string().nullable(),
+  discoveryConfig: RoomDiscoveryConfigSchema.nullable(),
+  lastSolverStrategy: FairnessStrategySchema.nullable(),
+  warnings: z.array(z.string()),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+});
+
+

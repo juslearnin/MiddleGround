@@ -128,17 +128,12 @@ Run all commands from `MiddleGround/`:
 ## Current Implementation Status (Batch 1)
 
 ### Implemented
-- npm workspaces monorepo (`shared`, `client`, `server`) with shared `tsconfig.base.json`
-- Canonical shared TypeScript types (`Participant`, `ParsedConstraint`, `Venue`, `TravelTimeResult`, `RankedVenue`, `RoomState`, `HealthResponse`)
-- Reusable Zod runtime validation schemas and Bengaluru demo constants
-- Express backend with CORS, JSON parsing, request logging, centralized error handling, 404 handler, and `GET /api/health`
-- Socket.io initialization on the shared HTTP server (connection & disconnect logging)
-- Dark-mode Next.js landing page (`/`) and modular workspace placeholder (`/workspace`)
-- Note: `server/src/fairness/` from the initial pre-Batch-1 scaffold is preserved on disk and untouched.
+- **Batch 1**: npm workspaces monorepo (`shared`, `client`, `server`), shared TypeScript contracts & Zod schemas, Express + Socket.io foundation, dark-mode Next.js landing & workspace shell
+- **Batch 2**: Standalone deterministic fairness optimizer (`weighted_normalized`, `minimax`, `regret_lexicographic`), preference evaluator, veto service, `POST /api/fairness/solve`
+- **Batch 3**: Nominatim geocoding, Overpass venue discovery, OSRM Table routing, TTL cache with in-flight deduplication, throttling, `POST /api/geospatial/*`
+- **Batch 4**: Server-issued temporary guest sessions (SHA-256 hashed tokens, 12h default TTL), invite-code room access, authenticated Socket.IO (`room:state`, `room:participant-joined`, `room:participant-left`, `room:presence`, `room:error`, `room:preference:update`, `room:veto:create`, `room:leave`), `/api/rooms/*` endpoints, versioned authoritative room state with generation-counter stale-result protection. See [docs/REALTIME_SECURITY.md](./docs/REALTIME_SECURITY.md) for limitations.
 
 ### Planned (Not Yet Implemented)
-- **Batch 2**: Production fairness solver integration wired to shared canonical types
-- **Real-time rooms**: Live room creation, joining, presence, and veto synchronization over Socket.io
-- **Geospatial services**: Nominatim geocoding, Overpass venue discovery, OSRM road travel times
-- **Interactive map**: Leaflet map rendering routes, participant origins, and candidate venues
+- **Interactive map & live UI**: Leaflet map and connecting the Next.js workspace to `/api/rooms` & Socket.IO
 - **AI mediation**: Gemini API structured preference parsing and natural-language explanations
+- **Production persistence**: Redis/database-backed rooms, rate limiting, and horizontal scaling

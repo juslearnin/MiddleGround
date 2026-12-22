@@ -41,12 +41,14 @@ export default function InteractiveMap({
       const map = leaflet.map(node, {
         center: [12.9716, 77.5946],
         zoom: 12,
-        zoomControl: true,
+        zoomControl: false,
       });
 
+      leaflet.control.zoom({ position: "bottomright" }).addTo(map);
+
       leaflet
-        .tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        .tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19,
         })
         .addTo(map);
@@ -108,12 +110,12 @@ export default function InteractiveMap({
     // Participant origin markers
     for (const participant of participants) {
       bounds.push([participant.lat, participant.lng]);
-      const initials = participant.name
-        .split(/\s+/)
-        .map((part) => part[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase();
+      const cleanName = participant.name.replace(/\s*\([^)]*\)/g, "").trim();
+      const nameParts = cleanName.split(/\s+/).filter(Boolean);
+      const initials =
+        nameParts.length >= 2
+          ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase()
+          : (nameParts[0] || participant.name).slice(0, 2).toUpperCase();
 
       const icon = leaflet.divIcon({
         className: "mg-participant-marker",
@@ -190,16 +192,16 @@ export default function InteractiveMap({
   };
 
   return (
-    <div className="relative h-full min-h-[340px] w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-[#070b15]">
+    <div className="mg-dark-map relative isolate z-0 h-full min-h-[340px] w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-[#070b15]">
       <div ref={containerRef} className="h-full min-h-[340px] w-full" />
 
       {/* Top overlay legend */}
-      <div className="pointer-events-none absolute left-3 top-3 z-[400] flex flex-wrap items-center gap-2">
-        <span className="rounded-lg border border-slate-700/70 bg-[#070b15]/85 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md">
+      <div className="pointer-events-none absolute left-3 right-24 top-3 z-[400] flex flex-wrap items-center gap-2">
+        <span className="rounded-lg border border-slate-700/70 bg-[#070b15]/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md">
           {isDemoMode ? "Bengaluru · Synthetic Demo Map" : "Bengaluru · Live OSM Map"}
         </span>
-        <span className="rounded-lg border border-slate-700/60 bg-[#070b15]/80 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-md">
-          Dashed lines = straight-line connectors (durations from solver)
+        <span className="hidden rounded-lg border border-slate-700/60 bg-[#070b15]/85 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-md sm:inline-block">
+          Dashed lines = straight-line connectors
         </span>
       </div>
 

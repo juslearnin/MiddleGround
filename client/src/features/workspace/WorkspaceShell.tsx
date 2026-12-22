@@ -1042,6 +1042,9 @@ export function WorkspaceShell() {
             onClick={() => setSettingsOpen(false)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Solver Settings"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -1053,6 +1056,7 @@ export function WorkspaceShell() {
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(false)}
+                  aria-label="Close solver settings"
                   className="rounded-lg p-1 text-slate-400 hover:text-white"
                 >
                   <X className="h-4 w-4" />

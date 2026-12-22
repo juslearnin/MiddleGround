@@ -161,6 +161,9 @@ export function RoomAccessModal({
           onClick={resetAndClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={createdAuth ? "Invite friends" : mode === "create" ? "Create room" : "Join room"}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -252,7 +255,7 @@ export function RoomAccessModal({
               </div>
             ) : (
               <div>
-                <div className="mb-5 flex gap-2 rounded-xl border border-slate-800/80 bg-[#070b15]/80 p-1">
+                <div className="mb-5 mt-6 flex gap-2 rounded-xl border border-slate-800/80 bg-[#070b15]/80 p-1">
                   <button
                     type="button"
                     onClick={() => {

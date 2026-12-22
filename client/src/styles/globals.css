@@ -153,6 +153,11 @@ body {
   color: var(--mg-text-primary);
 }
 
+/* Style free OpenStreetMap tiles to match MiddleGround's midnight-navy dark theme (no API key needed) */
+.mg-dark-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(195deg) brightness(0.86) contrast(0.95) saturate(0.82);
+}
+
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: rgba(11, 16, 32, 0.96) !important;

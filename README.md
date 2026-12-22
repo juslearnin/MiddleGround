@@ -134,6 +134,17 @@ Run all commands from `MiddleGround/`:
 - **Batch 4**: Server-issued temporary guest sessions (SHA-256 hashed tokens, 12h default TTL), invite-code room access, authenticated Socket.IO (`room:state`, `room:participant-joined`, `room:participant-left`, `room:presence`, `room:error`, `room:preference:update`, `room:veto:create`, `room:leave`), `/api/rooms/*` endpoints, versioned authoritative room state with generation-counter stale-result protection. See [docs/REALTIME_SECURITY.md](./docs/REALTIME_SECURITY.md) for limitations.
 - **Batch 5–6**: Dark-mode cinematic landing page & workspace, Leaflet interactive map, Compromise Meter, tabbed Venue Details, Toast notifications, 3-client E2E integration tests.
 - **Batch 7**: Server-side Gemini AI Mediator (`@google/genai`, `gemini-2.5-flash` default), Zod-validated natural-language preference parsing, advisory veto interpretation, grounded conversational mediation, prompt-injection separation, bounded conversation memory, per-session rate limiting. See [docs/AI_ARCHITECTURE.md](./docs/AI_ARCHITECTURE.md).
+- **Batch 8**: Integrated AI preference review-and-confirm UX (`PreferenceEditor`), advisory veto interpretation in `VetoConfirmDialog`, and full verification of the collaborative workspace.
+
+### Three-Person Bengaluru Demo Guide
+
+1. Start both apps from `MiddleGround/` via `npm run dev` (or visit `/workspace?demo=true` for the instant synthetic demo powered by `POST /api/fairness/solve`).
+2. For a **live 3-person room**:
+   - **Participant A (Indiranagar — `12.977817, 77.639294`)**: Create a room; preference: *"Quiet cafe, budget under ₹500"*.
+   - **Participant B (Jayanagar — `12.921687, 77.587821`)**: Join via invite code; preference: *"Vegetarian-friendly, budget under ₹400"*.
+   - **Participant C (Yelahanka New Town — `13.09687, 77.58099`)**: Join via invite code; preference: *"Avoid crowded places, prefer max 35 min travel (soft)"*.
+3. Click **Discover & Rank Venues** to query live Overpass cafes/restaurants and OSRM driving travel times.
+4. Set `GEMINI_API_KEY` in `server/.env` (optional) to enable **Parse with AI**, **Analyze reason with AI**, and conversational **AI Mediator** chat. Without `GEMINI_API_KEY`, all core room, map, discovery, fairness ranking, deterministic preference editing, and veto features remain fully functional.
 
 ### Planned (Not Yet Implemented)
 - **Production persistence**: Redis/database-backed rooms, rate limiting, and horizontal scaling

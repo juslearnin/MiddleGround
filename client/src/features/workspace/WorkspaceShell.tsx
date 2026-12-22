@@ -27,12 +27,13 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useToast } from "@/components/ToastProvider";
 import { RoomAccessModal, type RoomModalMode } from "@/features/rooms/RoomAccessModal";
 import { CompromiseMeter } from "@/features/workspace/CompromiseMeter";
 import { MediatorPanel } from "@/features/workspace/MediatorPanel";
+import { PreferenceEditor } from "@/features/workspace/PreferenceEditor";
 import { VenueCard } from "@/features/workspace/VenueCard";
 import { VenueDetailsModal } from "@/features/workspace/VenueDetailsModal";
 import { VetoConfirmDialog } from "@/features/workspace/VetoConfirmDialog";
@@ -45,7 +46,6 @@ import {
   buildDemoRoomSnapshot,
   type ActivityEntry,
 } from "@/lib/demoData";
-import { parseRawConstraintLocally } from "@/lib/parseConstraintHelper";
 import {
   clearClientSession,
   loadClientSession,
@@ -102,8 +102,6 @@ export function WorkspaceShell() {
   const [strategy, setStrategy] = useState<FairnessStrategy>("weighted_normalized");
 
   const [prefInput, setPrefInput] = useState("");
-  const [prefSaving, setPrefSaving] = useState(false);
-  const [prefFeedback, setPrefFeedback] = useState<string | null>(null);
 
   const [roomModalMode, setRoomModalMode] = useState<RoomModalMode>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -328,54 +326,6 @@ export function WorkspaceShell() {
     }
   };
 
-  const handleSavePreferences = async (e: FormEvent) => {
-    e.preventDefault();
-    setPrefFeedback(null);
-    setGlobalError(null);
-
-    if (isDemoMode || !session) {
-      setPrefFeedback("Create or join a live room to save personal preferences.");
-      return;
-    }
-
-    setPrefSaving(true);
-    const parsedConstraint = parseRawConstraintLocally(prefInput);
-    try {
-      if (socket.status === "connected") {
-        const ack = await socket.updatePreferences({
-          rawConstraint: prefInput.trim(),
-          parsedConstraint,
-        });
-        if (!ack.ok) {
-          throw new ApiClientError(ack.error.message, 400, ack.error.code);
-        }
-        setRoom(ack.data);
-      } else {
-        const updated = await api.updatePreferences(
-          session.roomId,
-          { rawConstraint: prefInput.trim(), parsedConstraint },
-          session.sessionToken
-        );
-        setRoom(updated);
-      }
-      setPrefFeedback("Preferences updated and room synced.");
-      notify({
-        tone: "success",
-        title: "Preferences saved",
-        description: "Updated constraints synced to the room.",
-      });
-      pushActivity({
-        kind: "preferences",
-        source: "server",
-        message: "Updated your preferences and reranked eligible venues.",
-      });
-    } catch (err) {
-      setPrefFeedback(err instanceof Error ? err.message : "Failed to update preferences.");
-    } finally {
-      setPrefSaving(false);
-    }
-  };
-
   const handleConfirmVeto = async (venueId: string, reason: string) => {
     setVetoError(null);
     setVetoSubmitting(true);
@@ -475,7 +425,6 @@ export function WorkspaceShell() {
     }
   };
 
-  const parsedPreviewChips = parseRawConstraintLocally(prefInput);
   const myParticipant = session
     ? room?.participants.find((p) => p.id === session.participantId)
     : undefined;
@@ -808,46 +757,43 @@ export function WorkspaceShell() {
                     })}
                   </div>
 
-                  {/* Personal preference editor (live rooms) */}
+                  {/* Personal preference editor (live rooms) with AI review-and-confirm */}
                   {session && !isDemoMode ? (
-                    <form onSubmit={handleSavePreferences} className="mt-4 space-y-2 border-t border-slate-800/80 pt-4">
-                      <label className="text-xs font-medium text-slate-300">
-                        Update your preferences
-                      </label>
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <input
-                          type="text"
-                          value={prefInput}
-                          onChange={(e) => setPrefInput(e.target.value)}
-                          placeholder="e.g. Vegetarian, quiet cafe under ₹900, avoid loud, max 35 mins"
-                          className="flex-1 rounded-xl border border-slate-700/80 bg-[#070b15]/90 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          disabled={prefSaving}
-                          className="mg-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-                        >
-                          {prefSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                          Save &amp; Rerank
-                        </button>
-                      </div>
-                      {parsedPreviewChips ? (
-                        <p className="text-[10px] text-slate-500">
-                          Parsed chips preview: {[
-                            ...parsedPreviewChips.dietary,
-                            parsedPreviewChips.maxBudgetINR ? `≤₹${parsedPreviewChips.maxBudgetINR}` : null,
-                            parsedPreviewChips.maxTravelMinutes ? `≤${parsedPreviewChips.maxTravelMinutes}m` : null,
-                            ...parsedPreviewChips.vibePrefer,
-                            ...parsedPreviewChips.vibeAvoid.map((v) => `avoid:${v}`),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "none detected"}
-                        </p>
-                      ) : null}
-                      {prefFeedback ? (
-                        <p className="text-xs text-emerald-300">{prefFeedback}</p>
-                      ) : null}
-                    </form>
+                    <PreferenceEditor
+                      initialValue={prefInput}
+                      roomId={session.roomId}
+                      sessionToken={session.sessionToken}
+                      onConfirm={async (rawConstraint, parsedConstraint) => {
+                        if (socket.status === "connected") {
+                          const ack = await socket.updatePreferences({
+                            rawConstraint,
+                            parsedConstraint,
+                          });
+                          if (!ack.ok) {
+                            throw new ApiClientError(ack.error.message, 400, ack.error.code);
+                          }
+                          setRoom(ack.data);
+                        } else {
+                          const updated = await api.updatePreferences(
+                            session.roomId,
+                            { rawConstraint, parsedConstraint },
+                            session.sessionToken
+                          );
+                          setRoom(updated);
+                        }
+                        setPrefInput(rawConstraint);
+                        notify({
+                          tone: "success",
+                          title: "Preferences saved",
+                          description: "Updated constraints synced to the room.",
+                        });
+                        pushActivity({
+                          kind: "preferences",
+                          source: "server",
+                          message: "Updated your preferences and reranked eligible venues.",
+                        });
+                      }}
+                    />
                   ) : null}
                 </section>
               ) : null}
@@ -1038,6 +984,9 @@ export function WorkspaceShell() {
         venue={vetoTarget}
         submitting={vetoSubmitting}
         error={vetoError}
+        roomId={session?.roomId}
+        sessionToken={session?.sessionToken}
+        isDemoMode={isDemoMode}
         onCancel={() => {
           setVetoError(null);
           setVetoTargetId(null);

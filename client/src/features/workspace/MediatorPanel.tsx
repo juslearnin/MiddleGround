@@ -70,11 +70,24 @@ export function MediatorPanel({
             key={focus.venue.id}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-xl border border-slate-800/90 bg-[#070b15]/80 p-3.5 text-xs leading-relaxed text-slate-300"
+            className="rounded-xl border border-violet-400/25 bg-[#070b15]/85 p-3.5 text-xs leading-relaxed text-slate-300"
           >
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300">
-              <Bot className="h-3.5 w-3.5" />
-              Trade-off Summary
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300">
+                <Bot className="h-3.5 w-3.5" />
+                Trade-off Summary
+              </span>
+              <span className="flex h-4 items-center gap-0.5" aria-hidden="true">
+                {[0, 0.15, 0.3, 0.45].map((delay) => (
+                  <span
+                    key={delay}
+                    className={`w-0.5 rounded-full bg-gradient-to-t from-violet-400 to-cyan-300 ${
+                      isProcessing ? "mg-voice-bar h-3.5" : "h-2 opacity-60"
+                    }`}
+                    style={isProcessing ? { animationDelay: `${delay}s` } : undefined}
+                  />
+                ))}
+              </span>
             </div>
             <p>{focus.explanation}</p>
             {focus.preferencePenaltyBreakdown.softPreferenceNotes.length > 0 ? (

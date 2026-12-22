@@ -29,6 +29,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useToast } from "@/components/ToastProvider";
 import { RoomAccessModal, type RoomModalMode } from "@/features/rooms/RoomAccessModal";
 import { CompromiseMeter } from "@/features/workspace/CompromiseMeter";
 import { MediatorPanel } from "@/features/workspace/MediatorPanel";
@@ -75,6 +76,7 @@ const SIDEBAR_ITEMS: Array<{ id: NavTab; label: string; icon: typeof Compass }> 
 
 export function WorkspaceShell() {
   const router = useRouter();
+  const { notify } = useToast();
   const searchParams = useSearchParams();
   const requestedDemo = searchParams.get("demo") === "true";
   const requestedRoomId = searchParams.get("room");
@@ -357,6 +359,11 @@ export function WorkspaceShell() {
         setRoom(updated);
       }
       setPrefFeedback("Preferences updated and room synced.");
+      notify({
+        tone: "success",
+        title: "Preferences saved",
+        description: "Updated constraints synced to the room.",
+      });
       pushActivity({
         kind: "preferences",
         source: "server",
@@ -422,6 +429,11 @@ export function WorkspaceShell() {
           ? `Veto confirmed. ${top.venue.name} moved to #1 (${top.explanation})`
           : "All candidate venues are now vetoed."
       );
+      notify({
+        tone: "info",
+        title: "Venue vetoed & reranked",
+        description: top ? `${top.venue.name} is now #1.` : "No eligible venues remain.",
+      });
       pushActivity({
         kind: "veto",
         source: "server",

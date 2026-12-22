@@ -3,6 +3,7 @@
 import type { Participant, RankedVenue } from "@middleground/shared";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Ban, CheckCircle2, MapPin, Scale, X } from "lucide-react";
+import { useState } from "react";
 
 interface VenueDetailsModalProps {
   ranked: RankedVenue | null;
@@ -12,6 +13,8 @@ interface VenueDetailsModalProps {
   onVeto: (venueId: string) => void;
 }
 
+type DetailTab = "overview" | "travel" | "preferences" | "why";
+
 export function VenueDetailsModal({
   ranked,
   rankPosition,
@@ -19,7 +22,15 @@ export function VenueDetailsModal({
   onClose,
   onVeto,
 }: VenueDetailsModalProps) {
+  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const participantMap = new Map(participants.map((p) => [p.id, p]));
+
+  const tabs: Array<{ id: DetailTab; label: string }> = [
+    { id: "overview", label: "Overview" },
+    { id: "travel", label: "Travel Times" },
+    { id: "preferences", label: "Preference Match" },
+    { id: "why", label: "Why This Works" },
+  ];
 
   return (
     <AnimatePresence>
@@ -82,7 +93,7 @@ export function VenueDetailsModal({
             </div>
 
             {/* Available tags / metadata (never fabricated) */}
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <span className="rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-1 text-xs capitalize text-violet-200">
                 {ranked.venue.category}
               </span>
@@ -105,104 +116,179 @@ export function VenueDetailsModal({
               ))}
             </div>
 
-            {/* Travel times */}
-            <div className="mt-6">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Individual Travel Times
-              </h3>
-              <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-                {ranked.travelTimeBreakdown.map((item) => {
-                  const color = participantMap.get(item.participantId)?.color ?? "#38bdf8";
-                  return (
-                    <div
-                      key={item.participantId}
-                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#070b15]/80 px-3.5 py-3"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: color }}
-                        />
-                        <div>
-                          <p className="text-xs font-semibold text-slate-100">
-                            {item.participantName}
+            {/* Tab bar matching MiddleGround visual reference */}
+            <div className="mt-5 flex gap-1 overflow-x-auto border-b border-slate-800/90 pb-px">
+              {tabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`relative shrink-0 px-3.5 py-2 text-xs font-semibold transition ${
+                      active ? "text-violet-200" : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {tab.label}
+                    {active ? (
+                      <motion.span
+                        layoutId="venue-detail-tab-indicator"
+                        className="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-violet-400 to-cyan-400"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 min-h-[160px]">
+              {activeTab === "overview" ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Score</p>
+                      <p className="mt-1 text-lg font-extrabold text-emerald-300">
+                        {ranked.fairnessScore !== null ? `${ranked.fairnessScore}` : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Avg</p>
+                      <p className="mt-1 text-lg font-bold text-slate-100">
+                        {ranked.averageTravelMinutes !== null
+                          ? `${Math.round(ranked.averageTravelMinutes)}m`
+                          : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Worst</p>
+                      <p className="mt-1 text-lg font-bold text-slate-100">
+                        {ranked.maximumTravelMinutes !== null
+                          ? `${Math.round(ranked.maximumTravelMinutes)}m`
+                          : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Gap</p>
+                      <p className="mt-1 text-lg font-bold text-cyan-300">
+                        {ranked.travelTimeGap !== null
+                          ? `${Math.round(ranked.travelTimeGap)}m`
+                          : "—"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-300">{ranked.explanation}</p>
+                </div>
+              ) : null}
+
+              {activeTab === "travel" ? (
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {ranked.travelTimeBreakdown.map((item) => {
+                    const color = participantMap.get(item.participantId)?.color ?? "#38bdf8";
+                    return (
+                      <div
+                        key={item.participantId}
+                        className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#070b15]/80 px-3.5 py-3"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: color }}
+                          />
+                          <div>
+                            <p className="text-xs font-semibold text-slate-100">
+                              {item.participantName}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              Source: {item.source}
+                              {item.distanceMeters !== null
+                                ? ` · ${(item.distanceMeters / 1000).toFixed(1)} km`
+                                : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-bold text-slate-100">
+                            {item.durationMinutes !== null
+                              ? `${Math.round(item.durationMinutes)}m`
+                              : "—"}
                           </p>
-                          <p className="text-[11px] text-slate-500">
-                            Source: {item.source}
-                            {item.distanceMeters !== null
-                              ? ` · ${(item.distanceMeters / 1000).toFixed(1)} km`
-                              : ""}
-                          </p>
+                          {item.regretMinutes !== null ? (
+                            <p className="text-[10px] text-slate-400">
+                              regret +{Math.round(item.regretMinutes)}m
+                            </p>
+                          ) : null}
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm font-bold text-slate-100">
-                          {item.durationMinutes !== null ? `${Math.round(item.durationMinutes)}m` : "—"}
-                        </p>
-                        {item.regretMinutes !== null ? (
-                          <p className="text-[10px] text-slate-400">
-                            regret +{Math.round(item.regretMinutes)}m
-                          </p>
-                        ) : null}
-                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {activeTab === "preferences" ? (
+                <div className="space-y-2.5 text-xs">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] text-slate-400">Total penalty</p>
+                      <p className="mt-0.5 font-bold text-slate-100">
+                        {ranked.preferencePenalty.toFixed(3)}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] text-slate-400">Unknown checks</p>
+                      <p className="mt-0.5 font-bold text-amber-300">
+                        {ranked.preferencePenaltyBreakdown.unknownMetadataCount}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070b15]/75 p-3">
+                      <p className="text-[10px] text-slate-400">Max travel penalty</p>
+                      <p className="mt-0.5 font-bold text-slate-100">
+                        {ranked.preferencePenaltyBreakdown.maxTravelPenalty.toFixed(3)}
+                      </p>
+                    </div>
+                  </div>
+                  {ranked.preferencePenaltyBreakdown.softPreferenceNotes.length > 0 ? (
+                    <ul className="space-y-1.5 text-slate-300">
+                      {ranked.preferencePenaltyBreakdown.softPreferenceNotes.map((note) => (
+                        <li
+                          key={note}
+                          className="rounded-lg border border-slate-800/80 bg-[#070b15]/60 px-3 py-2"
+                        >
+                          {note}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-slate-400">No soft preference penalties recorded.</p>
+                  )}
+                </div>
+              ) : null}
 
-            {/* Ranking explanation */}
-            <div className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-500/8 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-                <Scale className="h-4 w-4" />
-                Why this venue ranked here
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-200">{ranked.explanation}</p>
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-[11px]">
-                <div className="rounded-lg bg-[#070b15]/70 py-2">
-                  <p className="text-slate-400">Score</p>
-                  <p className="font-bold text-emerald-300">
-                    {ranked.fairnessScore !== null ? `${ranked.fairnessScore}/100` : "—"}
+              {activeTab === "why" ? (
+                <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/8 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                    <Scale className="h-4 w-4" />
+                    Deterministic Fairness Breakdown
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-200">
+                    {ranked.explanation}
+                  </p>
+                  {ranked.normalizedComponents ? (
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-5">
+                      {Object.entries(ranked.normalizedComponents).map(([k, v]) => (
+                        <div key={k} className="rounded-lg bg-[#070b15]/75 p-2 text-center">
+                          <p className="capitalize text-slate-400">{k}</p>
+                          <p className="font-bold text-cyan-300">{v.toFixed(2)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="mt-3 text-[11px] text-slate-400">
+                    Normalized cost: <strong className="text-slate-200">{ranked.optimizationCost.toFixed(4)}</strong>{" "}
+                    (lower is better; fairness score is relative to the current eligible candidate pool).
                   </p>
                 </div>
-                <div className="rounded-lg bg-[#070b15]/70 py-2">
-                  <p className="text-slate-400">Avg</p>
-                  <p className="font-bold text-slate-100">
-                    {ranked.averageTravelMinutes !== null ? `${Math.round(ranked.averageTravelMinutes)}m` : "—"}
-                  </p>
-                </div>
-                <div className="rounded-lg bg-[#070b15]/70 py-2">
-                  <p className="text-slate-400">Max</p>
-                  <p className="font-bold text-slate-100">
-                    {ranked.maximumTravelMinutes !== null ? `${Math.round(ranked.maximumTravelMinutes)}m` : "—"}
-                  </p>
-                </div>
-                <div className="rounded-lg bg-[#070b15]/70 py-2">
-                  <p className="text-slate-400">Gap</p>
-                  <p className="font-bold text-cyan-300">
-                    {ranked.travelTimeGap !== null ? `${Math.round(ranked.travelTimeGap)}m` : "—"}
-                  </p>
-                </div>
-              </div>
+              ) : null}
             </div>
-
-            {ranked.preferencePenaltyBreakdown.softPreferenceNotes.length > 0 ? (
-              <div className="mt-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Preference Compatibility Notes
-                </h3>
-                <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
-                  {ranked.preferencePenaltyBreakdown.softPreferenceNotes.map((note) => (
-                    <li
-                      key={note}
-                      className="rounded-lg border border-slate-800/80 bg-[#070b15]/60 px-3 py-2"
-                    >
-                      {note}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
 
             <div className="mt-6 flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
               <button

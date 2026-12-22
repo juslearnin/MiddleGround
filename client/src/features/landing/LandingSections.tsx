@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Cpu, Globe, Lock, Radar, Scale, ShieldCheck, Zap } from "lucide-react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ProductPreview } from "./ProductPreview";
 
 interface LandingSectionsProps {
   onCreateRoom: () => void;
@@ -11,28 +12,24 @@ interface LandingSectionsProps {
 
 const STEPS = [
   {
-    step: "01",
-    title: "Create or join a room",
-    description:
-      "Start a private meetup session in seconds and share an unpredictable 8-character invite code.",
+    step: "1",
+    title: "Create a room",
+    description: "Start a private meetup session and get a unique invite code in seconds.",
   },
   {
-    step: "02",
-    title: "Add locations & preferences",
-    description:
-      "Set Bengaluru neighborhoods, dietary needs, budget, vibes, and preferred travel-time limits.",
+    step: "2",
+    title: "Invite friends",
+    description: "Share the code or link so everyone joins with their own secure guest session.",
   },
   {
-    step: "03",
-    title: "Get fair recommendations",
-    description:
-      "Discover real cafes and restaurants with OSRM travel times ranked by our deterministic solver.",
+    step: "3",
+    title: "Share locations & preferences",
+    description: "Add Bengaluru areas, dietary needs, budget, vibes, and travel-time preferences.",
   },
   {
-    step: "04",
-    title: "Discuss, veto & decide",
-    description:
-      "Veto venues together, watch live reranking across all connected friends, and inspect the compromise.",
+    step: "4",
+    title: "Discover & decide together",
+    description: "Inspect OSRM-backed rankings, veto options, and watch live reranking in real time.",
   },
 ];
 
@@ -72,18 +69,25 @@ const TECH = [
 export function LandingSections({ onCreateRoom }: LandingSectionsProps) {
   return (
     <>
+      <ProductPreview />
+
       {/* How It Works */}
-      <section id="how-it-works" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
-        <div className="mx-auto max-w-2xl text-center">
+      <section id="how-it-works" className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-1/2 h-40 -translate-y-1/2 bg-gradient-to-r from-violet-600/15 via-cyan-500/15 to-fuchsia-600/15 blur-[90px]"
+          aria-hidden="true"
+        />
+
+        <div className="relative mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
-            How It Works
+            How MiddleGround Works
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
             From scattered locations to one fair plan.
           </h2>
         </div>
 
-        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+        <div className="relative mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((item, idx) => (
             <motion.div
               key={item.step}
@@ -91,57 +95,26 @@ export function LandingSections({ onCreateRoom }: LandingSectionsProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.4, delay: idx * 0.06 }}
-              className="mg-glass relative rounded-2xl p-6"
+              className="mg-glass relative rounded-2xl p-6 transition hover:-translate-y-1 hover:border-violet-400/35"
             >
-              <span className="text-xs font-bold tracking-widest text-violet-300">{item.step}</span>
-              <h3 className="mt-3 text-base font-semibold text-slate-50">{item.title}</h3>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 text-xs font-extrabold text-white shadow-[0_0_20px_-6px_rgba(139,92,246,0.8)]">
+                {item.step}
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-slate-50">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
             </motion.div>
           ))}
         </div>
       </section>
 
-      {/* Technology */}
-      <section id="technology" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
-        <div className="mg-glass-strong rounded-3xl p-8 sm:p-12">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-300">
-                Technology Stack
-              </p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-                Built for honesty, fairness, and speed.
-              </h2>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
-              <ShieldCheck className="h-4 w-4" />
-              No fabricated travel times or scores
-            </div>
-          </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {TECH.map(({ icon: Icon, name, detail }) => (
-              <div
-                key={name}
-                className="rounded-2xl border border-slate-800/80 bg-[#070b15]/70 p-5 transition hover:border-cyan-400/30"
-              >
-                <Icon className="h-5 w-5 text-cyan-300" />
-                <h3 className="mt-3 text-sm font-semibold text-slate-100">{name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* About / Why Fairness Matters */}
+      {/* Problem / Why Fairness Matters */}
       <section id="about" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
-              Why MiddleGround
+              The Problem
             </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-50">
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
               The geographic midpoint isn&apos;t always fair.
             </h2>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
@@ -183,14 +156,47 @@ export function LandingSections({ onCreateRoom }: LandingSectionsProps) {
         </div>
       </section>
 
+      {/* Technology */}
+      <section id="technology" className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
+        <div className="mg-glass-strong rounded-3xl p-8 sm:p-12">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-300">
+                Technology Stack
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
+                Built for honesty, fairness, and speed.
+              </h2>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
+              <ShieldCheck className="h-4 w-4" />
+              No fabricated travel times or scores
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {TECH.map(({ icon: Icon, name, detail }) => (
+              <div
+                key={name}
+                className="rounded-2xl border border-slate-800/80 bg-[#070b15]/70 p-5 transition hover:border-cyan-400/30"
+              >
+                <Icon className="h-5 w-5 text-cyan-300" />
+                <h3 className="mt-3 text-sm font-semibold text-slate-100">{name}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="mx-auto max-w-5xl px-5 py-20 text-center sm:px-8">
         <div className="mg-glass-strong rounded-3xl px-6 py-14 sm:px-12">
           <h2 className="text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-            Ready to meet in the middle?
+            Stop arguing about where to meet.
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-            Create a live collaborative room or explore our interactive Bengaluru demo workspace.
+          <p className="mg-text-gradient mt-2 text-2xl font-extrabold sm:text-3xl">
+            Find your MiddleGround.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button

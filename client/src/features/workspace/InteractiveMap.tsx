@@ -146,10 +146,10 @@ export default function InteractiveMap({
       const icon = leaflet.divIcon({
         className: "mg-venue-marker",
         html: isSelected
-          ? `<div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;"><span class="mg-marker-pulse"></span><div style="width:28px;height:28px;border-radius:9999px;background:linear-gradient(135deg,#10b981,#22d3ee);border:2px solid #ecfdf5;color:#052e16;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(16,185,129,0.75);">#${index + 1}</div></div>`
-          : `<div style="width:24px;height:24px;border-radius:9999px;background:rgba(139,92,246,0.28);border:1.5px solid #a78bfa;color:#f5f3ff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);">#${index + 1}</div>`,
-        iconSize: isSelected ? [34, 34] : [24, 24],
-        iconAnchor: isSelected ? [17, 17] : [12, 12],
+          ? `<div style="position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;"><span class="mg-marker-halo"></span><span class="mg-marker-pulse"></span><div style="width:32px;height:32px;border-radius:9999px;background:linear-gradient(135deg,#c084fc 0%,#8b5cf6 50%,#ec4899 100%);border:2px solid #fdf4ff;color:#ffffff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(192,132,252,0.9);">★</div></div>`
+          : `<div style="width:24px;height:24px;border-radius:9999px;background:rgba(139,92,246,0.32);border:1.5px solid #a78bfa;color:#f5f3ff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);box-shadow:0 0 12px rgba(139,92,246,0.35);">#${index + 1}</div>`,
+        iconSize: isSelected ? [40, 40] : [24, 24],
+        iconAnchor: isSelected ? [20, 20] : [12, 12],
       });
 
       const marker = leaflet.marker([venue.lat, venue.lng], { icon });

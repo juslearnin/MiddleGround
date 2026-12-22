@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "@middleground/shared": "*",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",

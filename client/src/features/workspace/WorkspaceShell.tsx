@@ -975,6 +975,10 @@ export function WorkspaceShell() {
                   warnings={room.warnings}
                   isProcessing={discovering || reranking}
                   lastVetoMessage={lastVetoMessage}
+                  roomId={session?.roomId}
+                  roomVersion={room.version}
+                  sessionToken={session?.sessionToken}
+                  isDemoMode={isDemoMode}
                 />
               </div>
             ) : null}

@@ -320,4 +320,75 @@ export const RoomSnapshotSchema = z.object({
   updatedAt: z.number().int().nonnegative(),
 });
 
+export const AiConfidenceSchema = z.enum(["high", "medium", "low"]);
+
+export const AiVetoReasonCategorySchema = z.enum([
+  "distance",
+  "dietary",
+  "budget",
+  "atmosphere",
+  "category",
+  "other",
+]);
+
+export const AiPreferenceParseRequestSchema = z
+  .object({
+    rawConstraint: z
+      .string()
+      .trim()
+      .min(2, "Please describe your preference in at least 2 characters.")
+      .max(500, "Preference description must be 500 characters or fewer."),
+  })
+  .strict();
+
+export const AiPreferenceParseResultSchema = z.object({
+  parsedConstraint: ParsedConstraintSchema,
+  hardConstraints: z.array(z.string().trim().min(1).max(160)).max(12),
+  softPreferences: z.array(z.string().trim().min(1).max(160)).max(12),
+  ambiguousFields: z.array(z.string().trim().min(1).max(80)).max(10),
+  clarificationQuestions: z.array(z.string().trim().min(1).max(200)).max(5),
+  confidence: AiConfidenceSchema,
+  summary: z.string().trim().min(1).max(400),
+  requiresConfirmation: z.literal(true),
+});
+
+export const AiVetoInterpretRequestSchema = z
+  .object({
+    venueId: VenueIdSchema,
+    reason: z
+      .string()
+      .trim()
+      .min(2, "Please provide a brief veto reason.")
+      .max(300, "Veto reason must be 300 characters or fewer."),
+  })
+  .strict();
+
+export const AiVetoInterpretationSchema = z.object({
+  venueId: VenueIdSchema,
+  reasonCategory: AiVetoReasonCategorySchema,
+  summary: z.string().trim().min(1).max(300),
+  suggestedAdjustment: z.string().trim().min(1).max(240).nullable(),
+  advisoryOnly: z.literal(true),
+});
+
+export const AiMediatorChatRequestSchema = z
+  .object({
+    message: z
+      .string()
+      .trim()
+      .min(1, "Please enter a question for the Mediator.")
+      .max(600, "Message must be 600 characters or fewer."),
+    expectedRoomVersion: z.number().int().min(1).optional(),
+  })
+  .strict();
+
+export const AiExplainChangeRequestSchema = z
+  .object({
+    previousTopVenueId: VenueIdSchema.nullable().optional(),
+    vetoedVenueId: VenueIdSchema.nullable().optional(),
+    expectedRoomVersion: z.number().int().min(1).optional(),
+  })
+  .strict();
+
+
 

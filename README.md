@@ -132,8 +132,9 @@ Run all commands from `MiddleGround/`:
 - **Batch 2**: Standalone deterministic fairness optimizer (`weighted_normalized`, `minimax`, `regret_lexicographic`), preference evaluator, veto service, `POST /api/fairness/solve`
 - **Batch 3**: Nominatim geocoding, Overpass venue discovery, OSRM Table routing, TTL cache with in-flight deduplication, throttling, `POST /api/geospatial/*`
 - **Batch 4**: Server-issued temporary guest sessions (SHA-256 hashed tokens, 12h default TTL), invite-code room access, authenticated Socket.IO (`room:state`, `room:participant-joined`, `room:participant-left`, `room:presence`, `room:error`, `room:preference:update`, `room:veto:create`, `room:leave`), `/api/rooms/*` endpoints, versioned authoritative room state with generation-counter stale-result protection. See [docs/REALTIME_SECURITY.md](./docs/REALTIME_SECURITY.md) for limitations.
+- **Batch 5–6**: Dark-mode cinematic landing page & workspace, Leaflet interactive map, Compromise Meter, tabbed Venue Details, Toast notifications, 3-client E2E integration tests.
+- **Batch 7**: Server-side Gemini AI Mediator (`@google/genai`, `gemini-2.5-flash` default), Zod-validated natural-language preference parsing, advisory veto interpretation, grounded conversational mediation, prompt-injection separation, bounded conversation memory, per-session rate limiting. See [docs/AI_ARCHITECTURE.md](./docs/AI_ARCHITECTURE.md).
 
 ### Planned (Not Yet Implemented)
-- **Interactive map & live UI**: Leaflet map and connecting the Next.js workspace to `/api/rooms` & Socket.IO
-- **AI mediation**: Gemini API structured preference parsing and natural-language explanations
 - **Production persistence**: Redis/database-backed rooms, rate limiting, and horizontal scaling
+- **Full OSRM polyline geometry** on the interactive map

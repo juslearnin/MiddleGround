@@ -1,4 +1,14 @@
 import type {
+  AiExplainChangeRequest,
+  AiExplainChangeResponse,
+  AiMediatorChatRequest,
+  AiMediatorChatResponse,
+  AiMediatorMessage,
+  AiPreferenceParseRequest,
+  AiPreferenceParseResult,
+  AiStatusResponse,
+  AiVetoInterpretRequest,
+  AiVetoInterpretation,
   CreateRoomRequest,
   FairnessSolveRequest,
   FairnessSolveResponse,
@@ -140,6 +150,60 @@ export const api = {
   discoverAndSolve: (roomId: string, payload: RoomDiscoverAndSolveRequest, token: string) =>
     requestJson<RoomSnapshot>(
       `/api/rooms/${encodeURIComponent(roomId)}/discover-and-solve`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  aiStatus: (roomId: string, token: string) =>
+    requestJson<AiStatusResponse>(
+      `/api/rooms/${encodeURIComponent(roomId)}/ai/status`,
+      { method: "GET" },
+      token
+    ),
+
+  aiHistory: (roomId: string, token: string) =>
+    requestJson<{ roomId: string; messages: AiMediatorMessage[] }>(
+      `/api/rooms/${encodeURIComponent(roomId)}/ai/history`,
+      { method: "GET" },
+      token
+    ),
+
+  aiParsePreferences: (roomId: string, payload: AiPreferenceParseRequest, token: string) =>
+    requestJson<AiPreferenceParseResult>(
+      `/api/rooms/${encodeURIComponent(roomId)}/ai/parse-preferences`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  aiInterpretVeto: (roomId: string, payload: AiVetoInterpretRequest, token: string) =>
+    requestJson<AiVetoInterpretation>(
+      `/api/rooms/${encodeURIComponent(roomId)}/ai/interpret-veto`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  aiChat: (roomId: string, payload: AiMediatorChatRequest, token: string) =>
+    requestJson<AiMediatorChatResponse>(
+      `/api/rooms/${encodeURIComponent(roomId)}/ai/chat`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  aiExplainChange: (roomId: string, payload: AiExplainChangeRequest, token: string) =>
+    requestJson<AiExplainChangeResponse>(
+      `/api/rooms/${encodeURIComponent(roomId)}/ai/explain-change`,
       {
         method: "POST",
         body: JSON.stringify(payload),

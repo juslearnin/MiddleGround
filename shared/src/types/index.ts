@@ -336,4 +336,85 @@ export interface RoomPresenceEvent {
   presence: RoomParticipantPresence[];
 }
 
+export type AiConfidence = "high" | "medium" | "low";
+
+export type AiVetoReasonCategory =
+  | "distance"
+  | "dietary"
+  | "budget"
+  | "atmosphere"
+  | "category"
+  | "other";
+
+export interface AiStatusResponse {
+  configured: boolean;
+  model: string;
+  status: "available" | "unavailable";
+}
+
+export interface AiPreferenceParseRequest {
+  rawConstraint: string;
+}
+
+export interface AiPreferenceParseResult {
+  parsedConstraint: ParsedConstraint;
+  hardConstraints: string[];
+  softPreferences: string[];
+  ambiguousFields: string[];
+  clarificationQuestions: string[];
+  confidence: AiConfidence;
+  summary: string;
+  requiresConfirmation: true;
+}
+
+export interface AiVetoInterpretRequest {
+  venueId: string;
+  reason: string;
+}
+
+export interface AiVetoInterpretation {
+  venueId: string;
+  reasonCategory: AiVetoReasonCategory;
+  summary: string;
+  suggestedAdjustment: string | null;
+  advisoryOnly: true;
+}
+
+export interface AiMediatorMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  roomVersion: number;
+  createdAt: number;
+  groundedSources: string[];
+  suggestedActions: string[];
+}
+
+export interface AiMediatorChatRequest {
+  message: string;
+  expectedRoomVersion?: number;
+}
+
+export interface AiMediatorChatResponse {
+  reply: AiMediatorMessage;
+  roomVersion: number;
+  staleContextWarning: string | null;
+  model: string;
+}
+
+export interface AiExplainChangeRequest {
+  previousTopVenueId?: string | null;
+  vetoedVenueId?: string | null;
+  expectedRoomVersion?: number;
+}
+
+export interface AiExplainChangeResponse {
+  explanation: string;
+  roomVersion: number;
+  groundedSources: string[];
+  suggestedActions: string[];
+  model: string;
+}
+
+
 

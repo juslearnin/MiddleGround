@@ -350,9 +350,14 @@ export function createRoomService(deps: RoomServiceDeps = {}) {
   async function setPresence(
     session: AuthenticatedSession,
     connected: boolean
-  ): Promise<RoomSnapshot> {
+  ): Promise<RoomSnapshot | null> {
     return withRoomLock(session.roomId, () => {
       const room = getRoomOrThrow(session.roomId);
+      // Prevent delayed disconnect/connect callbacks from resurrecting a departed participant.
+      if (!room.participants.some((p) => p.id === session.participantId)) {
+        return null;
+      }
+
       const timestamp = now();
       room.presence.set(session.participantId, {
         participantId: session.participantId,

@@ -172,4 +172,121 @@ describe("Socket.IO Real-Time Collaboration Integration", () => {
     });
     expect(revokeErr.message).toMatch(/revoked/i);
   });
+
+  it("revokes all active sockets for a departing participant and never resurrects presence on delayed disconnect", async () => {
+    const server = await startTestServer();
+    cleanups.push(server.close);
+
+    const alice = server.service.createRoom({ name: "Alice", lat: 12.9784, lng: 77.6408 });
+    const bob = await server.service.joinRoom({
+      inviteCode: alice.session.inviteCode,
+      name: "Bob",
+      lat: 12.925,
+      lng: 77.5938,
+    });
+
+    const aliceSocket = connectClient(server.url, alice.session.sessionToken);
+    const bobSocket1 = connectClient(server.url, bob.session.sessionToken);
+    const bobSocket2 = connectClient(server.url, bob.session.sessionToken);
+    cleanups.push(async () => {
+      aliceSocket.close();
+      bobSocket1.close();
+      bobSocket2.close();
+    });
+
+    await Promise.all([
+      new Promise<RoomSnapshot>((resolve) => aliceSocket.once("room:state", resolve)),
+      new Promise<RoomSnapshot>((resolve) => bobSocket1.once("room:state", resolve)),
+      new Promise<RoomSnapshot>((resolve) => bobSocket2.once("room:state", resolve)),
+    ]);
+
+    const bob1Disconnected = new Promise<string>((resolve) => {
+      bobSocket1.once("disconnect", resolve);
+    });
+    const bob2Disconnected = new Promise<string>((resolve) => {
+      bobSocket2.once("disconnect", resolve);
+    });
+
+    const aliceLeftEvent = new Promise<{ participantId: string; version: number }>((resolve) => {
+      aliceSocket.once("room:participant-left", resolve);
+    });
+
+    let bob2ReceivedPostLeaveBroadcast = false;
+    bobSocket2.on("room:state", (snapshot: RoomSnapshot) => {
+      if (!snapshot.participants.some((p) => p.id === bob.session.participantId)) {
+        bob2ReceivedPostLeaveBroadcast = true;
+      }
+    });
+
+    // Bob leaves through bobSocket1 only.
+    const leaveAck = await new Promise<SocketAck<RoomSnapshot>>((resolve) => {
+      bobSocket1.emit("room:leave", {}, resolve);
+    });
+    expect(leaveAck.ok).toBe(true);
+
+    const [reason1, reason2, leftPayload] = await Promise.all([
+      bob1Disconnected,
+      bob2Disconnected,
+      aliceLeftEvent,
+    ]);
+    expect(reason1).toBeTruthy();
+    expect(reason2).toBeTruthy();
+    expect(leftPayload.participantId).toBe(bob.session.participantId);
+    expect(bob2ReceivedPostLeaveBroadcast).toBe(false);
+
+    // Wait for any disconnect callbacks to flush.
+    await new Promise((r) => setTimeout(r, 60));
+
+    // Alice MUST remain connected and continue receiving room updates.
+    expect(aliceSocket.connected).toBe(true);
+    const aliceSession = server.service.authenticateToken(alice.session.sessionToken);
+    const afterLeave = server.service.getRoomSnapshot(aliceSession);
+    expect(afterLeave.participants.map((p) => p.id)).toEqual([alice.session.participantId]);
+    expect(afterLeave.presence.some((p) => p.participantId === bob.session.participantId)).toBe(
+      false
+    );
+
+    // Simulate a delayed disconnect callback after explicit leave:
+    // must return null, must NOT recreate presence, and must NOT increment room version.
+    const versionBeforeDelayedDisconnect = afterLeave.version;
+    const delayedResult = await server.service.setPresence(
+      {
+        tokenHash: "revoked-hash",
+        roomId: bob.room.id,
+        participantId: bob.session.participantId,
+        expiresAt: bob.session.expiresAt,
+      },
+      false
+    );
+    expect(delayedResult).toBeNull();
+
+    const afterDelayed = server.service.getRoomSnapshot(aliceSession);
+    expect(afterDelayed.version).toBe(versionBeforeDelayedDisconnect);
+    expect(afterDelayed.presence.some((p) => p.participantId === bob.session.participantId)).toBe(
+      false
+    );
+
+    // Alice can still mutate room state and receive the authoritative broadcast.
+    const alicePrefAck = await new Promise<SocketAck<RoomSnapshot>>((resolve) => {
+      aliceSocket.emit(
+        "room:preference:update",
+        {
+          rawConstraint: "Quiet coffee",
+          parsedConstraint: null,
+        },
+        resolve
+      );
+    });
+    expect(alicePrefAck.ok).toBe(true);
+
+    // Revoked token cannot establish a new Socket.IO connection.
+    const bobRetry = connectClient(server.url, bob.session.sessionToken);
+    cleanups.push(async () => {
+      bobRetry.close();
+    });
+    const retryErr = await new Promise<Error>((resolve) => {
+      bobRetry.once("connect_error", resolve);
+    });
+    expect(retryErr.message).toMatch(/revoked/i);
+  });
 });

@@ -1002,6 +1002,7 @@ export function WorkspaceShell() {
       {/* Modals */}
       <RoomAccessModal
         mode={roomModalMode}
+        initialInviteCode={requestedInvite ?? undefined}
         onClose={() => setRoomModalMode(null)}
         onSwitchMode={(next) => setRoomModalMode(next)}
       />

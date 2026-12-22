@@ -4,7 +4,7 @@ import type { RoomAuthResponse } from "@middleground/shared";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Copy, Loader2, MapPin, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiClientError } from "@/lib/api";
 import { BENGALURU_AREA_PRESETS } from "@/lib/demoData";
 import { saveClientSession } from "@/lib/sessionStorage";
@@ -13,11 +13,17 @@ export type RoomModalMode = "create" | "join" | null;
 
 interface RoomAccessModalProps {
   mode: RoomModalMode;
+  initialInviteCode?: string;
   onClose: () => void;
   onSwitchMode: (mode: "create" | "join") => void;
 }
 
-export function RoomAccessModal({ mode, onClose, onSwitchMode }: RoomAccessModalProps) {
+export function RoomAccessModal({
+  mode,
+  initialInviteCode,
+  onClose,
+  onSwitchMode,
+}: RoomAccessModalProps) {
   const router = useRouter();
 
   const [displayName, setDisplayName] = useState("");
@@ -26,7 +32,13 @@ export function RoomAccessModal({ mode, onClose, onSwitchMode }: RoomAccessModal
   const [category, setCategory] = useState<"cafe" | "restaurant">("cafe");
   const [areaIndex, setAreaIndex] = useState(0);
   const [rawConstraint, setRawConstraint] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
+  const [inviteCode, setInviteCode] = useState(initialInviteCode?.toUpperCase() ?? "");
+
+  useEffect(() => {
+    if (initialInviteCode) {
+      setInviteCode(initialInviteCode.toUpperCase());
+    }
+  }, [initialInviteCode]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

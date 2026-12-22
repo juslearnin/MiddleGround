@@ -53,10 +53,27 @@ async function requestJson<T>(
     );
   }
 
-  const data = (await response.json().catch(() => null)) as
-    | { error?: { code?: string; message?: string } }
-    | T
-    | null;
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const rawText = await response.text();
+  let data: ({ error?: { code?: string; message?: string } } & T) | null = null;
+
+  if (rawText.trim().length > 0) {
+    try {
+      data = JSON.parse(rawText) as { error?: { code?: string; message?: string } } & T;
+    } catch {
+      if (response.ok) {
+        throw new ApiClientError(
+          "Received a malformed JSON response from the server.",
+          response.status,
+          "MALFORMED_RESPONSE"
+        );
+      }
+      data = null;
+    }
+  }
 
   if (!response.ok) {
     const errObj = data && typeof data === "object" && "error" in data ? data.error : undefined;
